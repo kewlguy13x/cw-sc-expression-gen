@@ -209,14 +209,20 @@ function emitLevel(L, pretty) {
     for (let i = L.rules.length - 1; i >= 0; i--) s = `IIF(${emitRuleCond(L.rules[i])}, ${lit(L.rules[i].name)}, ${s})`;
     return s;
   }
-  // one IIF per line, nested else indented
+  // flat ladder: one IIF per line at the same indent, closing parens gathered on the last line
   const n = L.rules.length;
-  return L.rules.map((r, i) => '  '.repeat(i) + `IIF(${emitRuleCond(r)}, ${lit(r.name)},`).concat('  '.repeat(n) + tail + ')'.repeat(n)).join('\n');
+  return L.rules.map(r => `IIF(${emitRuleCondPretty(r)}, ${lit(r.name)},`).concat(tail + ')'.repeat(n)).join('\n');
+}
+// multi-condition rules wrap one condition per line with the operator leading
+function emitRuleCondPretty(r) {
+  if (r.raw != null || r.conds.length < 2) return emitRuleCond(r);
+  const parts = r.conds.map(emitCond).map(s => /\b(AND|OR)\b/.test(s) ? `(${s})` : s);
+  return parts.join('\n    ' + (r.join || 'OR') + ' ');
 }
 function emitSub(levels, pretty) { return levels.map(L => emitLevel(L, pretty)).join(pretty ? ',\n' : ', '); }
 function emitFilter(f, pretty) {
   const parts = f.conds.map(emitCond);
-  return parts.map(s => (parts.length > 1 && /\b(AND|OR)\b/.test(s)) ? `(${s})` : s).join((pretty ? '\n' : ' ') + f.join + ' ');
+  return parts.map(s => (parts.length > 1 && /\b(AND|OR)\b/.test(s)) ? `(${s})` : s).join((pretty ? '\n    ' : ' ') + f.join + ' ');
 }
 
 function unlit(n) { return n.t === 'str' ? n.v : n.v; }

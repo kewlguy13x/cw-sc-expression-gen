@@ -42,7 +42,7 @@
   .editor pre { min-height:110px; color:var(--text); }
   .editor textarea { position:absolute; inset:0; width:100%; height:100%; background:transparent; color:transparent; caret-color:var(--text); border:none; resize:none; outline:none; }
   .editor textarea::selection { background:var(--sel); }
-  .editor .kw { color:var(--kw); font-weight:600; } .editor .str { color:var(--str); } .editor .num { color:var(--num); } .editor .fn { color:var(--fn); font-weight:600; } .editor .var { color:var(--var); }
+  .editor .kw { color:var(--kw); font-weight:600; } .editor .dim { color:var(--muted); } .editor .str { color:var(--str); } .editor .num { color:var(--num); } .editor .fn { color:var(--fn); font-weight:600; } .editor .var { color:var(--var); }
 
   /* rule cards */
   .rules { padding:12px 14px; }
@@ -95,7 +95,7 @@
 <main id="sub" class="active">
   <div class="panel">
     <div class="toolbar"><h2>Subgroup expression</h2><span class="status" id="subStatus"></span><span class="grow"></span>
-      <button data-format="sub">Format</button><button data-format-compact="sub">Compact</button><button class="primary" data-copy="subCode">Copy</button></div>
+      <button data-format="sub">Pretty</button><button data-format-compact="sub">Raw</button><button class="primary" data-copy="subCode">Copy</button></div>
     <div class="editor"><pre id="subHl"></pre><textarea id="subCode" spellcheck="false" placeholder="Type or paste a subgroup expression here. The rules below stay in sync."></textarea></div>
   </div>
   <div class="panel">
@@ -109,7 +109,7 @@
 <main id="filter">
   <div class="panel">
     <div class="toolbar"><h2>Session filter</h2><span class="status" id="filterStatus"></span><span class="grow"></span>
-      <button data-format="filter">Format</button><button data-format-compact="filter">Compact</button><button class="primary" data-copy="filterCode">Copy</button></div>
+      <button data-format="filter">Pretty</button><button data-format-compact="filter">Raw</button><button class="primary" data-copy="filterCode">Copy</button></div>
     <div class="editor"><pre id="filterHl"></pre><textarea id="filterCode" spellcheck="false" placeholder="Type or paste a session filter here, e.g. GuestConnectedCount = 0 AND LastConnectedEventTime < $7DAYSAGO"></textarea></div>
   </div>
   <div class="panel">
@@ -162,7 +162,7 @@
   function highlight(src) {
     let toks; try { toks = tokenize(src); } catch { return esc(src) + '\n'; }
     let out = '', pos = 0;
-    const cls = (tk, i) => tk.t === 'kw' ? 'kw' : tk.t === 'str' ? 'str' : tk.t === 'num' ? 'num' : tk.t === 'var' ? 'var' : (tk.t === 'id' && FUNCS.has(tk.v.toUpperCase()) && toks[i+1].v === '(') ? 'fn' : '';
+    const cls = (tk, i) => tk.t === 'kw' ? 'kw' : (tk.t === 'op' && '(),'.includes(tk.v)) ? 'dim' : tk.t === 'str' ? 'str' : tk.t === 'num' ? 'num' : tk.t === 'var' ? 'var' : (tk.t === 'id' && FUNCS.has(tk.v.toUpperCase()) && toks[i+1].v === '(') ? (tk.v.toUpperCase() === 'IIF' ? 'dim' : 'fn') : '';
     toks.forEach((tk, i) => {
       if (tk.t === 'eof') return;
       out += esc(src.slice(pos, tk.s));

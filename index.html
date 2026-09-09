@@ -50,6 +50,10 @@
     <button data-tab="filter">Session Filter</button>
     <button data-tab="ref">Reference</button>
   </nav>
+  <details id="cpNames" style="width:100%">
+    <summary class="msg" style="cursor:pointer">Custom property names (shown next to CustomProperty1-8, saved in this browser)</summary>
+    <div class="row" id="cpNameInputs"></div>
+  </details>
 </header>
 
 <main id="sub" class="active">
@@ -125,8 +129,11 @@
   let state;
   try { state = JSON.parse(localStorage.getItem('sc-expr') || ''); } catch { state = null; }
   if (!state || !state.levels || !state.filter) state = { levels:[newLevel()], filter:{ join:'AND', conds:[newCond()] } };
+  // Custom property labels differ per ScreenConnect install; CustomProperty1 is "Company" out of the box.
+  state.cpNames = state.cpNames || { 1:'Company', 2:'Site Name' };
+  const propLabel = p => { const m = /^CustomProperty(\d)$/.exec(p); return m && state.cpNames[m[1]] ? `${p} (${state.cpNames[m[1]]})` : p; };
 
-  const propOpts = sel => PROPS.map(([p]) => `<option ${p === sel ? 'selected' : ''}>${p}</option>`).join('') + (PROPS.some(([p]) => p === sel) ? '' : `<option selected>${esc(sel)}</option>`);
+  const propOpts = sel => PROPS.map(([p]) => `<option value="${p}" ${p === sel ? 'selected' : ''}>${esc(propLabel(p))}</option>`).join('') + (PROPS.some(([p]) => p === sel) ? '' : `<option selected>${esc(sel)}</option>`);
   const opOpts = sel => OPS.map(([v, l]) => `<option value="${v}" ${v === sel ? 'selected' : ''}>${l}</option>`).join('');
   function condHtml(c, path) {
     if (c.raw != null) return `<div class="row"><input type="text" class="grow mono" data-path="${path}.raw" value="${esc(c.raw)}" placeholder="raw condition"><button class="icon danger" data-act="delCond" data-path="${path}" title="Remove">✕</button></div>`;
@@ -167,6 +174,7 @@
   function filterCondHtml(c, i) { return condHtml(c, `filter.conds.${i}`); }
 
   function render() {
+    $('#cpNameInputs').innerHTML = [1,2,3,4,5,6,7,8].map(n => `<label>${n}</label><input type="text" size="12" data-path="cpNames.${n}" value="${esc(state.cpNames[n] || '')}" placeholder="unused">`).join('');
     $('#subLevels').innerHTML = state.levels.map(levelHtml).join('');
     $('#fJoin').value = state.filter.join;
     $('#fConds').innerHTML = state.filter.conds.map(filterCondHtml).join('');
@@ -195,6 +203,9 @@
     const p = e.target.dataset.path; if (!p) return;
     setAt(p, e.target.value);
     if (e.target.tagName === 'SELECT') render(); else renderOut();
+  });
+  document.body.addEventListener('change', e => {
+    if (e.target.dataset.path && e.target.dataset.path.startsWith('cpNames.')) render();
   });
   $('#fJoin').addEventListener('change', e => { state.filter.join = e.target.value; renderOut(); });
   document.body.addEventListener('click', e => {

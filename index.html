@@ -42,6 +42,19 @@
   .editor pre { min-height:110px; color:var(--text); }
   .editor textarea { position:absolute; inset:0; width:100%; height:100%; background:transparent; color:transparent; caret-color:var(--text); border:none; resize:none; outline:none; }
   .editor textarea::selection { background:var(--sel); }
+  .editor.pretty pre, .editor.pretty textarea { display:none; }
+  .editor .view { display:none; padding:12px 16px; }
+  .editor.pretty .view { display:block; }
+  .view .line { display:flex; gap:10px; align-items:baseline; padding:6px 0; border-bottom:1px solid var(--line); font-size:13px; }
+  .view .line:last-child { border:none; }
+  .view .num { flex:none; }
+  .view .when { flex:1; color:var(--muted); }
+  .view .when b { color:var(--text); font-weight:500; }
+  .view .when .op { color:var(--kw); }
+  .view .when .v { color:var(--str); font-family:ui-monospace,Menlo,Consolas,monospace; }
+  .view .then { flex:none; font-weight:600; color:var(--text); background:var(--chip); border-radius:6px; padding:2px 10px; }
+  .view .raw { font-family:ui-monospace,Menlo,Consolas,monospace; color:var(--fn); }
+  .view .foot { padding-top:8px; font-size:12px; color:var(--muted); }
   .editor .kw { color:var(--kw); font-weight:600; } .editor .dim { color:var(--muted); } .editor .str { color:var(--str); } .editor .num { color:var(--num); } .editor .fn { color:var(--fn); font-weight:600; } .editor .var { color:var(--var); }
 
   /* rule cards */
@@ -96,7 +109,7 @@
   <div class="panel">
     <div class="toolbar"><h2>Subgroup expression</h2><span class="status" id="subStatus"></span><span class="grow"></span>
       <button data-format="sub">Pretty</button><button data-format-compact="sub">Raw</button><button class="primary" data-copy="subCode">Copy</button></div>
-    <div class="editor"><pre id="subHl"></pre><textarea id="subCode" spellcheck="false" placeholder="Type or paste a subgroup expression here. The rules below stay in sync."></textarea></div>
+    <div class="editor" id="subEditor"><div class="view" id="subView"></div><pre id="subHl"></pre><textarea id="subCode" spellcheck="false" placeholder="Type or paste a subgroup expression here. The rules below stay in sync."></textarea></div>
   </div>
   <div class="panel">
     <div class="toolbar"><h2>Rules</h2><span class="status">first match wins, drag to reorder</span><span class="grow"></span>
@@ -110,7 +123,7 @@
   <div class="panel">
     <div class="toolbar"><h2>Session filter</h2><span class="status" id="filterStatus"></span><span class="grow"></span>
       <button data-format="filter">Pretty</button><button data-format-compact="filter">Raw</button><button class="primary" data-copy="filterCode">Copy</button></div>
-    <div class="editor"><pre id="filterHl"></pre><textarea id="filterCode" spellcheck="false" placeholder="Type or paste a session filter here, e.g. GuestConnectedCount = 0 AND LastConnectedEventTime < $7DAYSAGO"></textarea></div>
+    <div class="editor" id="filterEditor"><div class="view" id="filterView"></div><pre id="filterHl"></pre><textarea id="filterCode" spellcheck="false" placeholder="Type or paste a session filter here, e.g. GuestConnectedCount = 0 AND LastConnectedEventTime < $7DAYSAGO"></textarea></div>
   </div>
   <div class="panel">
     <div class="toolbar"><h2>Conditions</h2><label>match</label>
@@ -175,9 +188,9 @@
   }
   // Each editor: {ta, pre, status, toModel(text) sets state, fromModel(pretty) returns text, spans() -> [[s,e,el-key]], onChange}
   function makeEditor(cfg) {
-    const ta = $('#' + cfg.id + 'Code'), pre = $('#' + cfg.id + 'Hl'), status = $('#' + cfg.id + 'Status');
+    const ta = $('#' + cfg.id + 'Code'), pre = $('#' + cfg.id + 'Hl'), status = $('#' + cfg.id + 'Status'), box = $('#' + cfg.id + 'Editor'), view = $('#' + cfg.id + 'View');
     let timer = null;
-    const paint = () => { pre.innerHTML = highlight(ta.value); };
+    const paint = () => { pre.innerHTML = highlight(ta.value); view.innerHTML = cfg.view() + '<div class="foot">Switch to Raw to paste or edit the expression as text.</div>'; box.classList.toggle('pretty', ed.pretty); };
     const setStatus = (msg, cls) => { status.textContent = msg; status.className = 'status ' + (cls || ''); };
     function parseIntoModel() {
       const text = ta.value;
@@ -187,13 +200,30 @@
     }
     ta.addEventListener('input', () => { paint(); clearTimeout(timer); timer = setTimeout(parseIntoModel, 250); });
     ta.addEventListener('scroll', () => { pre.scrollTop = ta.scrollTop; });
-    return {
+    const ed = {
       ta,
-      // model -> text, keeping whatever formatting mode is current unless forced
-      fromModel(pretty) { const t = cfg.fromModel(pretty ?? this.pretty); this.pretty = pretty ?? this.pretty; ta.value = t; paint(); setStatus(t.trim() ? 'Syntax OK' : '', 'ok'); },
       pretty: true,
+      // model -> raw text; the rendered view is rebuilt from the model at the same time
+      fromModel(pretty) { if (pretty != null) this.pretty = pretty; const t = cfg.fromModel(); ta.value = t; paint(); setStatus(t.trim() ? 'Syntax OK' : '', 'ok'); },
     };
+    return ed;
   }
+
+  // ---------- rendered (pretty) views ----------
+  const OP_WORDS = Object.fromEntries(OPS.map(([v, l]) => [v, l.split(' (')[0]]));
+  const condView = c => c.raw != null ? `<span class="raw">${esc(c.raw)}</span>`
+    : `<b>${esc(propLabel(c.prop))}</b> <span class="op">${esc(OP_WORDS[c.op] || c.op)}</span> <span class="v">${esc(c.val)}</span>`;
+  const ruleView = r => r.raw != null ? `<span class="raw">${esc(r.raw)}</span>` : r.conds.map(condView).join(` <span class="op">${r.join === 'AND' ? 'and' : 'or'}</span> `);
+  function subView() {
+    return state.levels.map((L, li) => {
+      const head = state.levels.length > 1 ? `<div class="line"><span class="when">Level ${li + 1}</span></div>` : '';
+      if (L.raw != null) return head + `<div class="line"><span class="when"><span class="raw">${esc(L.raw)}</span></span></div>`;
+      const rules = L.rules.map((r, ri) => `<div class="line"><span class="num">${ri + 1}</span><span class="when">${ruleView(r)}</span><span class="then">${esc(r.name || '(unnamed)')}</span></div>`).join('');
+      const tail = L.tail != null ? `<span class="raw">${esc(L.tail)}</span>` : esc(L.def || 'Unassigned');
+      return head + rules + `<div class="line"><span class="num">…</span><span class="when">otherwise</span><span class="then">${tail}</span></div>`;
+    }).join('');
+  }
+  const filterView = () => state.filter.conds.map((c, i) => `<div class="line"><span class="num">${i + 1}</span><span class="when">${i ? `<span class="op">${state.filter.join === 'AND' ? 'and' : 'or'}</span> ` : ''}${condView(c)}</span></div>`).join('');
 
   // ---------- subgroup visual ----------
   const propOpts = sel => PROPS.map(([p]) => `<option value="${p}" ${p === sel ? 'selected' : ''}>${esc(propLabel(p))}</option>`).join('') + (PROPS.some(([p]) => p === sel) ? '' : `<option selected>${esc(sel)}</option>`);
@@ -247,7 +277,8 @@
       levels.forEach((L, li) => (L.rules || []).forEach((r, ri) => { r.collapsed = state.levels[li]?.rules?.[ri]?.collapsed || false; }));
       state.levels = levels;
     },
-    fromModel: pretty => emitSub(state.levels, pretty),
+    fromModel: () => emitSub(state.levels),
+    view: subView,
     renderVisual: renderSub,
   });
 
@@ -259,7 +290,8 @@
   const filterEd = makeEditor({
     id: 'filter',
     toModel(text) { state.filter = importFilter(text); },
-    fromModel: pretty => emitFilter(state.filter, pretty),
+    fromModel: () => emitFilter(state.filter),
+    view: filterView,
     renderVisual: renderFilter,
   });
 
@@ -270,7 +302,7 @@
   const editorFor = path => path.startsWith('filter') ? filterEd : subEd;
   const renderFor = path => path.startsWith('filter') ? renderFilter() : renderSub();
   function changed(path, rerender) {
-    if (path.startsWith('cpNames')) { save(); return; }
+    if (path.startsWith('cpNames')) { save(); subEd.fromModel(); filterEd.fromModel(); return; }
     editorFor(path).fromModel();
     if (rerender) renderFor(path);
     save();

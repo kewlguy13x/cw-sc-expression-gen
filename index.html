@@ -60,7 +60,7 @@
     <p class="hint">Rules are checked top to bottom. The first rule that matches names the subgroup. Anything the builder cannot represent is kept as raw text so nothing is lost.</p>
   </section>
   <div id="subLevels"></div>
-  <div class="row"><button id="addLevel">+ Add nesting level</button><button class="danger" id="subReset">Reset</button></div>
+  <div class="row"><button class="danger" id="subReset">Reset</button></div>
   <section>
     <h2>Generated subgroup expression</h2>
     <textarea id="subOut" readonly></textarea>
@@ -153,8 +153,9 @@
   }
   function levelHtml(L, li) {
     const path = `levels.${li}`;
-    const head = `<div class="lvlhead"><strong>Level ${li + 1}</strong><span class="msg">${state.levels.length > 1 ? 'comma-separated nesting level' : ''}</span><span class="grow"></span>
-      <button class="icon danger" data-act="delLevel" data-path="${path}" ${state.levels.length === 1 ? 'disabled' : ''}>Remove level</button></div>`;
+    // Levels only appear when an imported expression has comma-separated nesting; normal use is one level.
+    const head = state.levels.length > 1 ? `<div class="lvlhead"><strong>Level ${li + 1}</strong><span class="msg">comma-separated nesting level</span><span class="grow"></span>
+      <button class="icon danger" data-act="delLevel" data-path="${path}">Remove level</button></div>` : '';
     if (L.raw != null) return `<div class="level">${head}<div class="row"><label>Raw expression</label><input type="text" class="grow mono" data-path="${path}.raw" value="${esc(L.raw)}"></div></div>`;
     return `<div class="level">${head}
       ${L.rules.map((r, ri) => ruleHtml(r, li, ri, L.rules.length)).join('')}
@@ -211,7 +212,6 @@
     else if (act === 'delLevel') { const [arr, i] = parentAndIndex(path); arr.splice(i, 1); }
     render();
   });
-  $('#addLevel').onclick = () => { state.levels.push(newLevel()); render(); };
   $('#subReset').onclick = () => { state.levels = [newLevel()]; render(); };
   $('#fAdd').onclick = () => { state.filter.conds.push(newCond()); render(); };
   $('#fAddRaw').onclick = () => { state.filter.conds.push({ raw: '' }); render(); };

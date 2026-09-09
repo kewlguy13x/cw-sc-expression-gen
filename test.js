@@ -18,7 +18,7 @@ for (const s of SUB) {
 // model shape checks
 const m = importSub(SUB[0]);
 assert.strictEqual(m[0].rules.length, 6);
-assert.deepStrictEqual(m[0].rules[0].conds[0], { prop:'GuestMachineName', op:'contains', val:'LAB-PC01' });
+assert.deepStrictEqual(m[0].rules[0].conds[0], { prop:'GuestMachineName', op:'contains', val:'LAB-PC01', span:[4, 38] });
 assert.strictEqual(m[0].rules[2].conds[2].op, 'LIKE'); // inner wildcard stays raw pattern
 assert.strictEqual(m[0].def, 'Unassigned');
 assert.strictEqual(importSub(SUB[1])[0].rules[3].conds[0].op, 'ends');
@@ -48,3 +48,8 @@ assert.throws(() => parse("Name = "));
 console.log('ok:', SUB.length + FILTERS.length, 'round trips');
 assert.strictEqual(importFilter("GuestMachineName NOT LIKE '*x*'").conds[0].op, 'ncontains');
 assert.strictEqual(importFilter("NOT (Host IN ('a','b'))").conds[0].op, 'NOT IN');
+// pretty output must parse back to the same model as compact
+for (const s of SUB) { const m = importSub(s); const pretty = emitSub(m, true); assert.ok(pretty.includes('\n')); assert.strictEqual(norm(emitSub(importSub(pretty))), norm(s)); }
+const spans = importSub(SUB[2])[0].rules.map(r => r.span);
+assert.ok(spans.every(([a, b], i) => a < b && (i === 0 || spans[i-1][1] < a)), 'rule spans must be ordered and non-overlapping');
+console.log('ok: pretty + spans');

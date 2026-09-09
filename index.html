@@ -5,41 +5,79 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ScreenConnect Expression Builder</title>
 <style>
-  :root { --bg:#f6f7f9; --card:#fff; --line:#d9dde3; --text:#1c1f24; --muted:#5f6670; --accent:#0b6bcb; --danger:#b42318; }
+  :root { --bg:#f3f4f6; --card:#fff; --line:#e2e5ea; --line2:#c9ced6; --text:#171a20; --muted:#6b7280; --accent:#2563eb; --accent-bg:#eff4ff; --danger:#dc2626; --ok:#15803d;
+          --kw:#7c3aed; --str:#15803d; --num:#b45309; --fn:#0e7490; --var:#be185d; --code-bg:#fbfbfc; }
   * { box-sizing:border-box; }
-  body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
-  header { background:var(--card); border-bottom:1px solid var(--line); padding:12px 20px; display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
-  h1 { font-size:18px; margin:0; }
-  nav button { background:none; border:none; padding:8px 12px; font-size:14px; cursor:pointer; border-bottom:2px solid transparent; color:var(--muted); }
+  body { margin:0; font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  header { background:var(--card); border-bottom:1px solid var(--line); padding:0 24px; display:flex; align-items:center; gap:24px; position:sticky; top:0; z-index:5; }
+  h1 { font-size:16px; margin:0; padding:14px 0; white-space:nowrap; }
+  nav { display:flex; }
+  nav button { background:none; border:none; padding:16px 12px; font-size:14px; cursor:pointer; border-bottom:2px solid transparent; color:var(--muted); }
   nav button.active { color:var(--accent); border-color:var(--accent); font-weight:600; }
-  main { display:none; max-width:1100px; margin:0 auto; padding:16px 20px 60px; }
+  main { display:none; max-width:1100px; margin:0 auto; padding:20px 24px 80px; }
   main.active { display:block; }
-  section, .level, .rule { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px; margin-bottom:12px; }
-  .rule { background:#fafbfc; margin:8px 0; }
-  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:4px 0; }
-  .row > .grow { flex:1; min-width:160px; }
-  input[type=text], select, textarea { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; }
-  textarea { width:100%; min-height:90px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; resize:vertical; }
-  textarea[readonly] { background:#f3f4f6; }
-  button { font:inherit; padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; }
-  button:hover { border-color:var(--accent); }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:10px; margin-bottom:16px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+  .toolbar { display:flex; align-items:center; gap:8px; padding:10px 14px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .toolbar h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:0; }
+  .grow { flex:1; }
+  button { font:inherit; font-size:13px; padding:6px 10px; border:1px solid var(--line2); border-radius:6px; background:#fff; cursor:pointer; color:var(--text); }
+  button:hover { border-color:var(--accent); color:var(--accent); }
   button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
-  button.icon { padding:4px 8px; }
-  button.danger { color:var(--danger); }
+  button.primary:hover { background:#1d4ed8; color:#fff; }
+  button.ghost { border-color:transparent; color:var(--muted); padding:4px 6px; }
+  button.ghost:hover { color:var(--accent); background:var(--accent-bg); }
+  button.ghost.danger:hover { color:var(--danger); background:#fef2f2; }
+  button:disabled { opacity:.4; cursor:default; }
+  input[type=text], select { font:inherit; font-size:13px; padding:6px 8px; border:1px solid var(--line2); border-radius:6px; background:#fff; }
+  input[type=text]:focus, select:focus, textarea:focus { outline:2px solid var(--accent-bg); border-color:var(--accent); }
+  .status { font-size:12px; color:var(--muted); }
+  .status.ok { color:var(--ok); } .status.err { color:var(--danger); }
+
+  /* code editor: textarea over a highlighted pre, same metrics */
+  .editor { position:relative; background:var(--code-bg); border-radius:0 0 10px 10px; }
+  .editor pre, .editor textarea { margin:0; padding:14px 16px; font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; white-space:pre-wrap; word-wrap:break-word; overflow-wrap:anywhere; tab-size:2; }
+  .editor pre { min-height:110px; color:var(--text); }
+  .editor textarea { position:absolute; inset:0; width:100%; height:100%; background:transparent; color:transparent; caret-color:var(--text); border:none; resize:none; outline:none; }
+  .editor textarea::selection { background:rgba(37,99,235,.2); }
+  .editor .kw { color:var(--kw); font-weight:600; } .editor .str { color:var(--str); } .editor .num { color:var(--num); } .editor .fn { color:var(--fn); font-weight:600; } .editor .var { color:var(--var); }
+  .editor .hi { background:#fff3c4; border-radius:3px; }
+
+  /* rule cards */
+  .rules { padding:12px 14px; }
+  .card { border:1px solid var(--line); border-radius:8px; background:#fff; margin-bottom:8px; transition:box-shadow .15s, border-color .15s; }
+  .card.active { border-color:#f2c94c; box-shadow:0 0 0 3px #fff3c4; }
+  .card.dragging { opacity:.4; }
+  .card.over { border-top:3px solid var(--accent); }
+  .card-head { display:flex; align-items:center; gap:8px; padding:8px 10px; }
+  .handle { cursor:grab; color:#b0b5bd; font-size:16px; user-select:none; padding:0 2px; }
+  .handle:active { cursor:grabbing; }
+  .num { width:22px; height:22px; border-radius:50%; background:#e5e7eb; color:#374151; font-size:11px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; flex:none; }
+  .card-head input.name { flex:1; font-weight:600; min-width:120px; }
+  .summary { color:var(--muted); font-size:12px; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .card-body { padding:4px 10px 10px 44px; border-top:1px solid var(--line); }
+  .cond { display:flex; gap:6px; align-items:center; margin:6px 0; flex-wrap:wrap; }
+  .cond .joiner { width:44px; text-align:right; font-size:11px; color:var(--muted); font-weight:600; }
+  .cond input.val { flex:1; min-width:140px; }
+  .cond input.raw { flex:1; font-family:ui-monospace,Menlo,Consolas,monospace; }
+  .cond.active { background:#fff8dc; border-radius:6px; }
+  .default { display:flex; align-items:center; gap:10px; padding:10px 12px; background:#f8f9fb; border:1px dashed var(--line2); border-radius:8px; margin-top:10px; }
+  .default input { flex:1; max-width:320px; }
+  .addrule { width:100%; border-style:dashed; color:var(--muted); padding:10px; margin-top:8px; }
+  .addrule:hover { background:var(--accent-bg); }
   label { color:var(--muted); font-size:12px; }
-  .msg { font-size:13px; color:var(--muted); }
-  .msg.err { color:var(--danger); }
-  .hint { color:var(--muted); font-size:12px; margin:4px 0 0; }
-  .lvlhead { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
-  .lvlhead strong { font-size:15px; }
-  table { border-collapse:collapse; width:100%; font-size:13px; margin-bottom:20px; }
-  th, td { text-align:left; padding:5px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .hint { color:var(--muted); font-size:12px; padding:0 14px 12px; margin:0; }
+  details.settings { padding:8px 14px 12px; border-top:1px solid var(--line); }
+  details.settings summary { cursor:pointer; font-size:12px; color:var(--muted); }
+  details.settings .row { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; align-items:center; }
+  details.settings input { width:110px; }
+  .lvlhead { display:flex; align-items:center; gap:8px; padding:10px 0 4px; font-weight:600; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
   td:first-child { font-family:ui-monospace,Menlo,Consolas,monospace; white-space:nowrap; }
   code { font-family:ui-monospace,Menlo,Consolas,monospace; background:#eef0f3; padding:1px 4px; border-radius:4px; }
-  .mono { font-family:ui-monospace,Menlo,Consolas,monospace; }
-  h2 { font-size:15px; margin:0 0 8px; }
-  h3 { font-size:14px; margin:20px 0 6px; }
-  .num { color:var(--muted); font-size:12px; min-width:36px; }
+  h3 { font-size:14px; margin:0; }
+  .ref { padding:14px; }
+  .ref ul { margin:6px 0 0; padding-left:20px; }
 </style>
 </head>
 <body>
@@ -50,54 +88,40 @@
     <button data-tab="filter">Session Filter</button>
     <button data-tab="ref">Reference</button>
   </nav>
-  <details id="cpNames" style="width:100%">
-    <summary class="msg" style="cursor:pointer">Custom property names (shown next to CustomProperty1-8, saved in this browser)</summary>
-    <div class="row" id="cpNameInputs"></div>
-  </details>
 </header>
 
 <main id="sub" class="active">
-  <section>
-    <h2>Import an existing subgroup expression</h2>
-    <textarea id="subImport" placeholder="Paste an existing expression here, e.g. IIF(GuestMachineName LIKE '*MGMT*', 'Management', 'Other')"></textarea>
-    <div class="row"><button class="primary" id="subImportBtn">Load into builder</button><span class="msg" id="subImportMsg"></span></div>
-    <p class="hint">Rules are checked top to bottom. The first rule that matches names the subgroup. Anything the builder cannot represent is kept as raw text so nothing is lost.</p>
-  </section>
-  <div id="subLevels"></div>
-  <div class="row"><button class="danger" id="subReset">Reset</button></div>
-  <section>
-    <h2>Generated subgroup expression</h2>
-    <textarea id="subOut" readonly></textarea>
-    <div class="row"><button class="primary" data-copy="subOut">Copy</button><span class="msg" id="subOutMsg"></span></div>
-  </section>
+  <div class="panel">
+    <div class="toolbar"><h2>Subgroup expression</h2><span class="status" id="subStatus"></span><span class="grow"></span>
+      <button data-format="sub">Format</button><button data-format-compact="sub">Compact</button><button class="primary" data-copy="subCode">Copy</button></div>
+    <div class="editor"><pre id="subHl"></pre><textarea id="subCode" spellcheck="false" placeholder="Type or paste a subgroup expression here. The rules below stay in sync."></textarea></div>
+  </div>
+  <div class="panel">
+    <div class="toolbar"><h2>Rules</h2><span class="status">first match wins, drag to reorder</span><span class="grow"></span>
+      <button class="ghost" id="subCollapse">Collapse all</button><button class="ghost" id="subExpand">Expand all</button><button class="ghost danger" id="subReset">Reset</button></div>
+    <div class="rules" id="subRules"></div>
+    <details class="settings"><summary>Custom property names (shown next to CustomProperty1-8, saved in this browser)</summary><div class="row" id="cpNameInputs"></div></details>
+  </div>
 </main>
 
 <main id="filter">
-  <section>
-    <h2>Import an existing session filter</h2>
-    <textarea id="fImport" placeholder="Paste an existing session filter here, e.g. GuestConnectedCount = 0 AND LastConnectedEventTime < $7DAYSAGO"></textarea>
-    <div class="row"><button class="primary" id="fImportBtn">Load into builder</button><span class="msg" id="fImportMsg"></span></div>
-  </section>
-  <section>
-    <div class="row">
-      <h2 style="margin:0">Conditions</h2>
-      <label>match</label>
-      <select id="fJoin"><option value="AND">ALL of these (AND)</option><option value="OR">ANY of these (OR)</option></select>
-    </div>
-    <div id="fConds"></div>
-    <div class="row"><button id="fAdd">+ Add condition</button><button id="fAddRaw">+ Add raw condition</button><button class="danger" id="fReset">Reset</button></div>
+  <div class="panel">
+    <div class="toolbar"><h2>Session filter</h2><span class="status" id="filterStatus"></span><span class="grow"></span>
+      <button data-format="filter">Format</button><button data-format-compact="filter">Compact</button><button class="primary" data-copy="filterCode">Copy</button></div>
+    <div class="editor"><pre id="filterHl"></pre><textarea id="filterCode" spellcheck="false" placeholder="Type or paste a session filter here, e.g. GuestConnectedCount = 0 AND LastConnectedEventTime < $7DAYSAGO"></textarea></div>
+  </div>
+  <div class="panel">
+    <div class="toolbar"><h2>Conditions</h2><label>match</label>
+      <select id="fJoin"><option value="AND">ALL of these (AND)</option><option value="OR">ANY of these (OR)</option></select><span class="grow"></span>
+      <button class="ghost" id="fAdd">+ Condition</button><button class="ghost" id="fAddRaw">+ Raw condition</button><button class="ghost danger" id="fReset">Reset</button></div>
+    <div class="rules" id="fConds"></div>
     <p class="hint">Use a raw condition for things like <code>$OTHEROR</code>, <code>NOT $OTHEROR</code>, <code>LEN(Code) > 0</code>, or <code>HostConnectedCount > GuestConnectedCount</code>.</p>
-  </section>
-  <section>
-    <h2>Generated session filter</h2>
-    <textarea id="fOut" readonly></textarea>
-    <div class="row"><button class="primary" data-copy="fOut">Copy</button><span class="msg" id="fOutMsg"></span></div>
-  </section>
+  </div>
 </main>
 
 <main id="ref">
-  <section>
-    <h2>Usage notes</h2>
+  <div class="panel ref">
+    <h3>Usage notes</h3>
     <p>The Session Filter syntax is similar to a SQL <code>WHERE</code> clause. The Subgroup Expression syntax is similar to a SQL <code>SELECT</code> list: separate multiple expressions with a comma to create multiple levels of nesting.</p>
     <ul>
       <li>Parentheses can be used for readability and to enforce operator precedence.</li>
@@ -105,17 +129,12 @@
       <li>No properties will ever be NULL, but rather empty strings.</li>
       <li>Strings are quoted with single quotes; escape a single quote inside a string as two single quotes.</li>
     </ul>
-    <h3>Example session filters</h3>
-    <table id="refExamples"></table>
-    <h3>Properties</h3>
-    <table id="refProps"></table>
-    <h3>Operators</h3>
-    <table id="refOps"></table>
-    <h3>Variables</h3>
-    <table id="refVars"></table>
-    <h3>Functions</h3>
-    <table id="refFuncs"></table>
-  </section>
+  </div>
+  <div class="panel ref"><h3>Example session filters</h3><table id="refExamples"></table></div>
+  <div class="panel ref"><h3>Properties</h3><table id="refProps"></table></div>
+  <div class="panel ref"><h3>Operators</h3><table id="refOps"></table></div>
+  <div class="panel ref"><h3>Variables</h3><table id="refVars"></table></div>
+  <div class="panel ref"><h3>Functions</h3><table id="refFuncs"></table></div>
 </main>
 
 <script src="sc-expr.js"></script>
@@ -126,123 +145,228 @@
   const newCond = () => ({ prop:'GuestMachineName', op:'contains', val:'' });
   const newRule = () => ({ name:'', join:'OR', conds:[newCond()] });
   const newLevel = () => ({ def:'Unassigned', rules:[newRule()] });
+  const FUNCS = new Set(['IIF','LEN','ISNULL','TRIM','SUBSTRING','CONVERT']);
+
   let state;
   try { state = JSON.parse(localStorage.getItem('sc-expr') || ''); } catch { state = null; }
   if (!state || !state.levels || !state.filter) state = { levels:[newLevel()], filter:{ join:'AND', conds:[newCond()] } };
   // Custom property labels differ per ScreenConnect install; CustomProperty1 is "Company" out of the box.
   state.cpNames = state.cpNames || { 1:'Company', 2:'Site Name' };
   const propLabel = p => { const m = /^CustomProperty(\d)$/.exec(p); return m && state.cpNames[m[1]] ? `${p} (${state.cpNames[m[1]]})` : p; };
+  const save = () => localStorage.setItem('sc-expr', JSON.stringify(state));
 
+  // ---------- code editor (shared by both tabs) ----------
+  function highlight(src, hi) {
+    let toks; try { toks = tokenize(src); } catch { return esc(src) + '\n'; }
+    let out = '', pos = 0;
+    const cls = (tk, i) => tk.t === 'kw' ? 'kw' : tk.t === 'str' ? 'str' : tk.t === 'num' ? 'num' : tk.t === 'var' ? 'var' : (tk.t === 'id' && FUNCS.has(tk.v.toUpperCase()) && toks[i+1].v === '(') ? 'fn' : '';
+    toks.forEach((tk, i) => {
+      if (tk.t === 'eof') return;
+      out += esc(src.slice(pos, tk.s));
+      const c = cls(tk, i), inHi = hi && tk.s >= hi[0] && tk.e <= hi[1];
+      let t = esc(src.slice(tk.s, tk.e));
+      if (c) t = `<span class="${c}">${t}</span>`;
+      if (inHi) t = `<span class="hi">${t}</span>`;
+      out += t; pos = tk.e;
+    });
+    return out + esc(src.slice(pos)) + '\n';
+  }
+  // Each editor: {ta, pre, status, toModel(text) sets state, fromModel(pretty) returns text, spans() -> [[s,e,el-key]], onChange}
+  function makeEditor(cfg) {
+    const ta = $('#' + cfg.id + 'Code'), pre = $('#' + cfg.id + 'Hl'), status = $('#' + cfg.id + 'Status');
+    let timer = null, hiSpan = null, lastGood = '';
+    const paint = () => { pre.innerHTML = highlight(ta.value, hiSpan); };
+    const setStatus = (msg, cls) => { status.textContent = msg; status.className = 'status ' + (cls || ''); };
+    function parseIntoModel() {
+      const text = ta.value;
+      if (!text.trim()) { setStatus('', ''); return; }
+      try { cfg.toModel(text); lastGood = text; setStatus('Syntax OK', 'ok'); cfg.renderVisual(); save(); }
+      catch (e) { setStatus(e.message, 'err'); }
+    }
+    ta.addEventListener('input', () => { paint(); clearTimeout(timer); timer = setTimeout(parseIntoModel, 250); });
+    ta.addEventListener('scroll', () => { pre.scrollTop = ta.scrollTop; });
+    const cursor = () => {
+      if (ta.value !== lastGood) return;
+      const c = ta.selectionStart;
+      const hit = cfg.spans().filter(([s, e]) => c >= s && c <= e).pop();
+      cfg.highlightVisual(hit ? hit[2] : null);
+    };
+    ['keyup','click','select','focus'].forEach(ev => ta.addEventListener(ev, cursor));
+    ta.addEventListener('blur', () => cfg.highlightVisual(null));
+    return {
+      ta,
+      // model -> text, keeping whatever formatting mode is current unless forced
+      fromModel(pretty) { const t = cfg.fromModel(pretty ?? this.pretty); this.pretty = pretty ?? this.pretty; ta.value = t; lastGood = t; hiSpan = null; paint(); setStatus(t.trim() ? 'Syntax OK' : '', 'ok'); },
+      pretty: true,
+      setHighlight(span) { hiSpan = span; paint(); },
+    };
+  }
+
+  // ---------- subgroup visual ----------
   const propOpts = sel => PROPS.map(([p]) => `<option value="${p}" ${p === sel ? 'selected' : ''}>${esc(propLabel(p))}</option>`).join('') + (PROPS.some(([p]) => p === sel) ? '' : `<option selected>${esc(sel)}</option>`);
   const opOpts = sel => OPS.map(([v, l]) => `<option value="${v}" ${v === sel ? 'selected' : ''}>${l}</option>`).join('');
-  function condHtml(c, path) {
-    if (c.raw != null) return `<div class="row"><input type="text" class="grow mono" data-path="${path}.raw" value="${esc(c.raw)}" placeholder="raw condition"><button class="icon danger" data-act="delCond" data-path="${path}" title="Remove">✕</button></div>`;
-    return `<div class="row">
+  function condHtml(c, path, i, join) {
+    const joiner = `<span class="joiner">${i === 0 ? '' : join}</span>`;
+    if (c.raw != null) return `<div class="cond" data-key="${path}">${joiner}<input type="text" class="raw" data-path="${path}.raw" value="${esc(c.raw)}" placeholder="raw condition"><button class="ghost danger" data-act="delCond" data-path="${path}" title="Remove">✕</button></div>`;
+    return `<div class="cond" data-key="${path}">${joiner}
       <select data-path="${path}.prop">${propOpts(c.prop)}</select>
       <select data-path="${path}.op">${opOpts(c.op)}</select>
-      <input type="text" class="grow" data-path="${path}.val" value="${esc(c.val)}" placeholder="value">
-      <button class="icon danger" data-act="delCond" data-path="${path}" title="Remove">✕</button>
-    </div>`;
+      <input type="text" class="val" data-path="${path}.val" value="${esc(c.val)}" placeholder="value">
+      <button class="ghost danger" data-act="delCond" data-path="${path}" title="Remove">✕</button></div>`;
   }
+  const condText = c => c.raw != null ? c.raw : `${c.prop} ${OPS.find(o => o[0] === c.op)?.[1].split(' (')[0] || c.op} ${c.val}`;
   function ruleHtml(r, li, ri, count) {
     const path = `levels.${li}.rules.${ri}`;
+    const summary = r.raw != null ? r.raw : r.conds.map(condText).join(` ${r.join} `);
     const body = r.raw != null
-      ? `<div class="row"><label>when</label><input type="text" class="grow mono" data-path="${path}.raw" value="${esc(r.raw)}"></div>`
-      : `<div class="row"><label>when</label><select data-path="${path}.join"><option value="OR" ${r.join === 'OR' ? 'selected' : ''}>ANY</option><option value="AND" ${r.join === 'AND' ? 'selected' : ''}>ALL</option></select><label>of these match:</label></div>
-         ${r.conds.map((c, ci) => condHtml(c, `${path}.conds.${ci}`)).join('')}
-         <div class="row"><button data-act="addCond" data-path="${path}">+ condition</button><button data-act="addRawCond" data-path="${path}">+ raw condition</button></div>`;
-    return `<div class="rule">
-      <div class="row"><span class="num">#${ri + 1}</span><label>Subgroup name</label><input type="text" class="grow" data-path="${path}.name" value="${esc(r.name)}" placeholder="e.g. Servers">
-        <button class="icon" data-act="up" data-path="${path}" ${ri === 0 ? 'disabled' : ''} title="Move up">↑</button>
-        <button class="icon" data-act="down" data-path="${path}" ${ri === count - 1 ? 'disabled' : ''} title="Move down">↓</button>
-        <button class="icon danger" data-act="delRule" data-path="${path}" title="Remove rule">✕</button></div>
-      ${body}</div>`;
+      ? `<div class="cond"><span class="joiner">when</span><input type="text" class="raw" data-path="${path}.raw" value="${esc(r.raw)}"></div>`
+      : `<div class="cond"><span class="joiner">when</span><select data-path="${path}.join"><option value="OR" ${r.join === 'OR' ? 'selected' : ''}>ANY</option><option value="AND" ${r.join === 'AND' ? 'selected' : ''}>ALL</option></select><label>of these match</label></div>
+         ${r.conds.map((c, ci) => condHtml(c, `${path}.conds.${ci}`, ci, r.join)).join('')}
+         <div class="cond"><span class="joiner"></span><button class="ghost" data-act="addCond" data-path="${path}">+ condition</button><button class="ghost" data-act="addRawCond" data-path="${path}">+ raw condition</button></div>`;
+    return `<div class="card ${r.collapsed ? 'collapsed' : ''}" data-key="${path}" data-rule="${li}:${ri}" draggable="true">
+      <div class="card-head"><span class="handle" title="Drag to reorder">⠿</span><span class="num">${ri + 1}</span>
+        <input type="text" class="name" data-path="${path}.name" value="${esc(r.name)}" placeholder="Subgroup name">
+        ${r.collapsed ? `<span class="summary" title="${esc(summary)}">${esc(summary)}</span>` : ''}
+        <button class="ghost" data-act="up" data-path="${path}" ${ri === 0 ? 'disabled' : ''} title="Move up">↑</button>
+        <button class="ghost" data-act="down" data-path="${path}" ${ri === count - 1 ? 'disabled' : ''} title="Move down">↓</button>
+        <button class="ghost" data-act="toggle" data-path="${path}" title="${r.collapsed ? 'Expand' : 'Collapse'}">${r.collapsed ? '▸' : '▾'}</button>
+        <button class="ghost danger" data-act="delRule" data-path="${path}" title="Remove rule">✕</button></div>
+      ${r.collapsed ? '' : `<div class="card-body">${body}</div>`}</div>`;
   }
   function levelHtml(L, li) {
     const path = `levels.${li}`;
-    // Levels only appear when an imported expression has comma-separated nesting; normal use is one level.
-    const head = state.levels.length > 1 ? `<div class="lvlhead"><strong>Level ${li + 1}</strong><span class="msg">comma-separated nesting level</span><span class="grow"></span>
-      <button class="icon danger" data-act="delLevel" data-path="${path}">Remove level</button></div>` : '';
-    if (L.raw != null) return `<div class="level">${head}<div class="row"><label>Raw expression</label><input type="text" class="grow mono" data-path="${path}.raw" value="${esc(L.raw)}"></div></div>`;
-    return `<div class="level">${head}
-      ${L.rules.map((r, ri) => ruleHtml(r, li, ri, L.rules.length)).join('')}
-      <div class="row"><button data-act="addRule" data-path="${path}">+ Add rule</button></div>
-      <div class="row"><label>Otherwise (default subgroup name)</label>
-        ${L.tail != null ? `<input type="text" class="grow mono" data-path="${path}.tail" value="${esc(L.tail)}" title="Raw fallback expression">` : `<input type="text" class="grow" data-path="${path}.def" value="${esc(L.def)}" placeholder="Unassigned">`}
-      </div></div>`;
+    // Level headers only appear for comma-separated multi-level expressions; normal use is one level.
+    const head = state.levels.length > 1 ? `<div class="lvlhead">Level ${li + 1}<span class="status">comma-separated nesting level</span><span class="grow"></span><button class="ghost danger" data-act="delLevel" data-path="${path}">Remove level</button></div>` : '';
+    if (L.raw != null) return `${head}<div class="cond"><span class="joiner">raw</span><input type="text" class="raw" data-path="${path}.raw" value="${esc(L.raw)}"></div>`;
+    return `${head}${L.rules.map((r, ri) => ruleHtml(r, li, ri, L.rules.length)).join('')}
+      <button class="addrule" data-act="addRule" data-path="${path}">+ Add rule</button>
+      <div class="default"><label>Otherwise</label>
+        ${L.tail != null ? `<input type="text" class="raw" data-path="${path}.tail" value="${esc(L.tail)}" title="Raw fallback expression">` : `<input type="text" data-path="${path}.def" value="${esc(L.def)}" placeholder="Unassigned">`}
+        <label>default subgroup name</label></div>`;
   }
-  function filterCondHtml(c, i) { return condHtml(c, `filter.conds.${i}`); }
+  function renderSub() {
+    $('#subRules').innerHTML = state.levels.map(levelHtml).join('');
+    $('#cpNameInputs').innerHTML = [1,2,3,4,5,6,7,8].map(n => `<label>${n}</label><input type="text" data-path="cpNames.${n}" value="${esc(state.cpNames[n] || '')}" placeholder="unused">`).join('');
+  }
+  const subEd = makeEditor({
+    id: 'sub',
+    toModel(text) {
+      const levels = importSub(text);
+      // keep collapse state by position
+      levels.forEach((L, li) => (L.rules || []).forEach((r, ri) => { r.collapsed = state.levels[li]?.rules?.[ri]?.collapsed || false; }));
+      state.levels = levels;
+    },
+    fromModel: pretty => emitSub(state.levels, pretty),
+    renderVisual: renderSub,
+    spans: () => state.levels.flatMap((L, li) => (L.rules || []).filter(r => r.span).map((r, ri) => [r.span[0], r.span[1], `levels.${li}.rules.${ri}`])),
+    highlightVisual(key) {
+      document.querySelectorAll('#subRules .card.active').forEach(el => el.classList.remove('active'));
+      if (!key) return;
+      const el = document.querySelector(`#subRules .card[data-key="${key}"]`);
+      if (el) { el.classList.add('active'); el.scrollIntoView({ block:'nearest', behavior:'smooth' }); }
+    },
+  });
 
-  function render() {
-    $('#cpNameInputs').innerHTML = [1,2,3,4,5,6,7,8].map(n => `<label>${n}</label><input type="text" size="12" data-path="cpNames.${n}" value="${esc(state.cpNames[n] || '')}" placeholder="unused">`).join('');
-    $('#subLevels').innerHTML = state.levels.map(levelHtml).join('');
+  // ---------- filter visual ----------
+  function renderFilter() {
     $('#fJoin').value = state.filter.join;
-    $('#fConds').innerHTML = state.filter.conds.map(filterCondHtml).join('');
-    renderOut();
+    $('#fConds').innerHTML = state.filter.conds.map((c, i) => condHtml(c, `filter.conds.${i}`, i, state.filter.join)).join('');
   }
-  function renderOut() {
-    const sub = emitSub(state.levels);
-    $('#subOut').value = sub;
-    check('#subOutMsg', sub);
-    const f = emitFilter(state.filter);
-    $('#fOut').value = f;
-    check('#fOutMsg', f);
-    localStorage.setItem('sc-expr', JSON.stringify(state));
-  }
-  function check(sel, text) {
-    const el = $(sel);
-    if (!text.trim()) { el.textContent = ''; return; }
-    try { parse(text); el.textContent = 'Syntax OK'; el.className = 'msg'; }
-    catch (e) { el.textContent = 'Syntax problem: ' + e.message; el.className = 'msg err'; }
-  }
+  const filterEd = makeEditor({
+    id: 'filter',
+    toModel(text) { state.filter = importFilter(text); },
+    fromModel: pretty => emitFilter(state.filter, pretty),
+    renderVisual: renderFilter,
+    spans: () => state.filter.conds.filter(c => c.span).map((c, i) => [c.span[0], c.span[1], `filter.conds.${i}`]),
+    highlightVisual(key) {
+      document.querySelectorAll('#fConds .cond.active').forEach(el => el.classList.remove('active'));
+      if (key) document.querySelector(`#fConds .cond[data-key="${key}"]`)?.classList.add('active');
+    },
+  });
+
+  // ---------- model edits from the visual side ----------
   function getAt(path) { return path.split('.').reduce((o, k) => o[k], state); }
   function setAt(path, v) { const ks = path.split('.'); const k = ks.pop(); getAt(ks.join('.'))[k] = v; }
   function parentAndIndex(path) { const ks = path.split('.'); const i = +ks.pop(); return [getAt(ks.join('.')), i]; }
+  const editorFor = path => path.startsWith('filter') ? filterEd : subEd;
+  const renderFor = path => path.startsWith('filter') ? renderFilter() : renderSub();
+  function changed(path, rerender) {
+    if (path.startsWith('cpNames')) { save(); return; }
+    editorFor(path).fromModel();
+    if (rerender) renderFor(path);
+    save();
+  }
+  // visual edit -> highlight the matching code span
+  function focusSpan(path) {
+    const key = path.replace(/\.(name|join|raw|prop|op|val|def|tail)$/, '');
+    const ed = editorFor(path), sp = ed === filterEd ? filterEd : subEd;
+    const spans = (ed === filterEd ? state.filter.conds.filter(c => c.span).map((c, i) => [c.span[0], c.span[1], `filter.conds.${i}`])
+                                   : state.levels.flatMap((L, li) => (L.rules || []).filter(r => r.span).map((r, ri) => [r.span[0], r.span[1], `levels.${li}.rules.${ri}`])));
+    const hit = spans.find(s => key.startsWith(s[2]));
+    sp.setHighlight(hit ? [hit[0], hit[1]] : null);
+  }
 
   document.body.addEventListener('input', e => {
     const p = e.target.dataset.path; if (!p) return;
     setAt(p, e.target.value);
-    if (e.target.tagName === 'SELECT') render(); else renderOut();
+    changed(p, e.target.tagName === 'SELECT' && !p.startsWith('cpNames'));
+    // spans are refreshed by re-import after fromModel; do that lazily here
+    refreshSpans(p);
+    focusSpan(p);
   });
-  document.body.addEventListener('change', e => {
-    if (e.target.dataset.path && e.target.dataset.path.startsWith('cpNames.')) render();
-  });
-  $('#fJoin').addEventListener('change', e => { state.filter.join = e.target.value; renderOut(); });
+  document.body.addEventListener('change', e => { if (e.target.dataset.path?.startsWith('cpNames.')) renderSub(); });
+  document.body.addEventListener('focusin', e => { const p = e.target.dataset.path; if (p && !p.startsWith('cpNames')) { refreshSpans(p); focusSpan(p); } });
+  document.body.addEventListener('focusout', e => { if (e.target.dataset.path) editorFor(e.target.dataset.path).setHighlight(null); });
+  function refreshSpans(path) {
+    // re-import the emitted text so span offsets match the editor contents; model values are unchanged
+    try {
+      if (path.startsWith('filter')) { const f = importFilter(filterEd.ta.value); state.filter.conds.forEach((c, i) => c.span = f.conds[i]?.span); }
+      else { const lv = importSub(subEd.ta.value); state.levels.forEach((L, li) => (L.rules || []).forEach((r, ri) => r.span = lv[li]?.rules?.[ri]?.span)); }
+    } catch { /* leave old spans */ }
+  }
+  $('#fJoin').addEventListener('change', e => { state.filter.join = e.target.value; changed('filter', true); });
+
   document.body.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.tab) { document.querySelectorAll('nav button, main').forEach(x => x.classList.remove('active')); b.classList.add('active'); $('#' + b.dataset.tab).classList.add('active'); return; }
     if (b.dataset.copy) { navigator.clipboard.writeText($('#' + b.dataset.copy).value).then(() => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1200); }); return; }
+    if (b.dataset.format) { editorFor(b.dataset.format).fromModel(true); return; }
+    if (b.dataset.formatCompact) { editorFor(b.dataset.formatCompact).fromModel(false); return; }
     const act = b.dataset.act, path = b.dataset.path;
     if (!act) return;
     if (act === 'addCond') getAt(path).conds.push(newCond());
     else if (act === 'addRawCond') getAt(path).conds.push({ raw: '' });
-    else if (act === 'delCond') { const [arr, i] = parentAndIndex(path); arr.splice(i, 1); }
+    else if (act === 'delCond' || act === 'delRule' || act === 'delLevel') { const [arr, i] = parentAndIndex(path); arr.splice(i, 1); }
     else if (act === 'addRule') getAt(path).rules.push(newRule());
-    else if (act === 'delRule') { const [arr, i] = parentAndIndex(path); arr.splice(i, 1); }
+    else if (act === 'toggle') { const r = getAt(path); r.collapsed = !r.collapsed; renderSub(); save(); return; }
     else if (act === 'up' || act === 'down') { const [arr, i] = parentAndIndex(path); const j = act === 'up' ? i - 1 : i + 1; [arr[i], arr[j]] = [arr[j], arr[i]]; }
-    else if (act === 'delLevel') { const [arr, i] = parentAndIndex(path); arr.splice(i, 1); }
-    render();
+    changed(path, true);
   });
-  $('#subReset').onclick = () => { state.levels = [newLevel()]; render(); };
-  $('#fAdd').onclick = () => { state.filter.conds.push(newCond()); render(); };
-  $('#fAddRaw').onclick = () => { state.filter.conds.push({ raw: '' }); render(); };
-  $('#fReset').onclick = () => { state.filter = { join:'AND', conds:[newCond()] }; render(); };
-  $('#subImportBtn').onclick = () => {
-    const src = $('#subImport').value.trim(), msg = $('#subImportMsg');
-    if (!src) return;
-    try { state.levels = importSub(src); msg.textContent = 'Loaded ' + state.levels.length + ' level(s)'; msg.className = 'msg'; render(); }
-    catch (e) { msg.textContent = e.message; msg.className = 'msg err'; }
-  };
-  $('#fImportBtn').onclick = () => {
-    const src = $('#fImport').value.trim(), msg = $('#fImportMsg');
-    if (!src) return;
-    try { state.filter = importFilter(src); msg.textContent = 'Loaded ' + state.filter.conds.length + ' condition(s)'; msg.className = 'msg'; render(); }
-    catch (e) { msg.textContent = e.message; msg.className = 'msg err'; }
-  };
+  $('#subCollapse').onclick = () => { state.levels.forEach(L => (L.rules || []).forEach(r => r.collapsed = true)); renderSub(); save(); };
+  $('#subExpand').onclick = () => { state.levels.forEach(L => (L.rules || []).forEach(r => r.collapsed = false)); renderSub(); save(); };
+  $('#subReset').onclick = () => { state.levels = [newLevel()]; renderSub(); subEd.fromModel(); save(); };
+  $('#fAdd').onclick = () => { state.filter.conds.push(newCond()); changed('filter', true); };
+  $('#fAddRaw').onclick = () => { state.filter.conds.push({ raw: '' }); changed('filter', true); };
+  $('#fReset').onclick = () => { state.filter = { join:'AND', conds:[newCond()] }; renderFilter(); filterEd.fromModel(); save(); };
 
+  // drag to reorder rule cards
+  let drag = null;
+  document.body.addEventListener('dragstart', e => { const c = e.target.closest?.('.card[data-rule]'); if (!c) return; drag = c.dataset.rule; c.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
+  document.body.addEventListener('dragover', e => { const c = e.target.closest?.('.card[data-rule]'); if (!c || !drag) return; e.preventDefault(); document.querySelectorAll('.card.over').forEach(x => x.classList.remove('over')); c.classList.add('over'); });
+  document.body.addEventListener('dragleave', e => e.target.closest?.('.card')?.classList.remove('over'));
+  document.body.addEventListener('drop', e => {
+    const c = e.target.closest?.('.card[data-rule]'); if (!c || !drag) return; e.preventDefault();
+    const [fl, fi] = drag.split(':').map(Number), [tl, ti] = c.dataset.rule.split(':').map(Number);
+    if (fl === tl && fi !== ti) { const arr = state.levels[fl].rules; const [r] = arr.splice(fi, 1); arr.splice(ti, 0, r); changed(`levels.${fl}`, true); }
+    drag = null;
+  });
+  document.body.addEventListener('dragend', () => { drag = null; document.querySelectorAll('.card.dragging, .card.over').forEach(x => x.classList.remove('dragging', 'over')); });
+
+  // ---------- reference ----------
   const table = (id, rows) => $('#' + id).innerHTML = rows.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('');
   table('refExamples', REF_EXAMPLES); table('refProps', PROPS); table('refOps', REF_OPS); table('refVars', REF_VARS); table('refFuncs', REF_FUNCS);
-  render();
+
+  renderSub(); renderFilter(); subEd.fromModel(true); filterEd.fromModel(true); refreshSpans('levels'); refreshSpans('filter');
 })();
 </script>
 </body>

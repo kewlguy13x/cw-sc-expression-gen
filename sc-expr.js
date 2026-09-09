@@ -200,17 +200,23 @@ function emitRuleCond(r) {
   const parts = r.conds.map(emitCond);
   return parts.map(s => (parts.length > 1 && /\b(AND|OR)\b/.test(s)) ? `(${s})` : s).join(' ' + (r.join || 'OR') + ' ');
 }
-function emitLevel(L) {
+function emitLevel(L, pretty) {
   if (L.raw != null) return L.raw;
   // tail: raw fallback expression kept from an import when the final else was not a plain string
-  let s = L.tail != null ? L.tail : lit(L.def || 'Unassigned');
-  for (let i = L.rules.length - 1; i >= 0; i--) s = `IIF(${emitRuleCond(L.rules[i])}, ${lit(L.rules[i].name)}, ${s})`;
-  return s;
+  const tail = L.tail != null ? L.tail : lit(L.def || 'Unassigned');
+  if (!pretty) {
+    let s = tail;
+    for (let i = L.rules.length - 1; i >= 0; i--) s = `IIF(${emitRuleCond(L.rules[i])}, ${lit(L.rules[i].name)}, ${s})`;
+    return s;
+  }
+  // one IIF per line, nested else indented
+  const n = L.rules.length;
+  return L.rules.map((r, i) => '  '.repeat(i) + `IIF(${emitRuleCond(r)}, ${lit(r.name)},`).concat('  '.repeat(n) + tail + ')'.repeat(n)).join('\n');
 }
-function emitSub(levels) { return levels.map(emitLevel).join(', '); }
-function emitFilter(f) {
+function emitSub(levels, pretty) { return levels.map(L => emitLevel(L, pretty)).join(pretty ? ',\n' : ', '); }
+function emitFilter(f, pretty) {
   const parts = f.conds.map(emitCond);
-  return parts.map(s => (parts.length > 1 && /\b(AND|OR)\b/.test(s)) ? `(${s})` : s).join(' ' + f.join + ' ');
+  return parts.map(s => (parts.length > 1 && /\b(AND|OR)\b/.test(s)) ? `(${s})` : s).join((pretty ? '\n' : ' ') + f.join + ' ');
 }
 
 function unlit(n) { return n.t === 'str' ? n.v : n.v; }
@@ -218,6 +224,9 @@ const isLit = n => ['str','num','var','date'].includes(n.t);
 const unparen = n => n.t === 'paren' ? unparen(n.x) : n;
 
 function nodeToCond(n, src) {
+  const c = nodeToCondInner(n, src); c.span = [n.s, n.e]; return c;
+}
+function nodeToCondInner(n, src) {
   const raw = { raw: src.slice(n.s, n.e) };
   let m = unparen(n), neg = false;
   if (m.t === 'not') { neg = true; m = unparen(m.x); }
@@ -249,7 +258,7 @@ function nodeToJoined(n, src) {
 function nodeToLevel(n, src) {
   const rules = []; let cur = unparen(n);
   while (cur.t === 'call' && cur.name === 'IIF' && cur.args.length === 3 && cur.args[1].t === 'str') {
-    rules.push({ name: cur.args[1].v, ...nodeToJoined(cur.args[0], src) });
+    rules.push({ name: cur.args[1].v, ...nodeToJoined(cur.args[0], src), span: [cur.s, cur.args[1].e] });
     cur = unparen(cur.args[2]);
   }
   if (cur.t !== 'str') return rules.length ? { def: '', rules, tail: src.slice(cur.s, cur.e) } : { raw: src.slice(n.s, n.e) };

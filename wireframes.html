@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Editor wireframes</title>
+<style>
+  body{margin:0;background:#e9ebee;font:13px system-ui,sans-serif;color:#333;padding:24px}
+  h1{font-size:20px;margin:0 0 4px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(560px,1fr));gap:28px;margin-top:20px}
+  .wf{background:#fff;border-radius:10px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  .wf h2{font-size:15px;margin:0 0 2px}
+  .wf p{margin:0 0 10px;color:#666;font-size:12px;min-height:32px}
+  .frame{position:relative;height:360px;border:1px solid #bbb;border-radius:6px;background:#f7f8fa;overflow:hidden;display:flex;flex-direction:column}
+  .frame.dark{background:#22252b;border-color:#444}
+  .dark .box,.dark .bar,.dark .pill,.dark .btn{border-color:#5a6070;color:#c8ccd4}
+  .dark .bar{background:#2c3038}.dark .box{background:#2a2e36}.dark .fill{background:#3a3f4a}
+  .bar{border-bottom:1px solid #bbb;background:#fff;padding:6px 10px;display:flex;gap:8px;align-items:center;font-size:11px}
+  .box{border:1px dashed #999;border-radius:4px;padding:6px 8px;font-size:11px;background:#fff;color:#555}
+  .fill{background:#e3e5e9;border:none;border-radius:3px;height:10px}
+  .pill{display:inline-block;border:1px solid #999;border-radius:12px;padding:1px 8px;font-size:10px;margin:2px 2px 2px 0;background:#fff}
+  .btn{display:inline-block;border:1px solid #777;border-radius:4px;padding:2px 8px;font-size:10px;background:#fff}
+  .btn.p{background:#555;color:#fff;border-color:#555}
+  .row{display:flex;gap:6px;align-items:center;margin:4px 0;flex-wrap:wrap}
+  .col{display:flex;flex-direction:column;gap:6px;padding:8px}
+  .split{display:flex;flex:1;min-height:0}
+  .split>*{min-height:0}
+  .grow{flex:1}
+  .mono{font-family:ui-monospace,Menlo,monospace;font-size:10px;white-space:pre-wrap;line-height:1.4}
+  .kw{color:#7c3aed;font-weight:600}.st{color:#15803d}.dark .kw{color:#c084fc}.dark .st{color:#86efac}
+  .side{width:120px;border-right:1px solid #bbb;background:#fff;padding:8px;font-size:11px}
+  .side div{padding:4px 6px;border-radius:4px}.side .on{background:#e3e5e9;font-weight:600}
+  .card{border:1px solid #bbb;border-radius:6px;background:#fff;padding:6px 8px;font-size:11px}
+  .num{display:inline-block;width:16px;height:16px;border-radius:50%;background:#555;color:#fff;font-size:9px;text-align:center;line-height:16px;margin-right:4px}
+  .handle{color:#aaa;margin-right:4px}
+  table.t{border-collapse:collapse;width:100%;font-size:10px}.t td,.t th{border:1px solid #ccc;padding:3px 5px;text-align:left;background:#fff}
+  .steps{display:flex;gap:0;font-size:10px}.steps div{flex:1;text-align:center;padding:5px;border-bottom:3px solid #ccc}.steps .on{border-color:#555;font-weight:600}
+  .drawer{border-top:1px solid #bbb;background:#fff;padding:6px 10px}
+  .tree{font-size:10px;line-height:1.6;padding:4px 8px}
+  .note{font-size:11px;color:#777;margin-top:8px}
+</style></head><body>
+<h1>Editor layout wireframes</h1>
+<div style="color:#666">Eight directions for the ScreenConnect builder. Grey boxes are placeholders, not final styling. Pick one, or mix parts.</div>
+<div class="grid">
+
+<div class="wf"><h2>1. Split pane, live output</h2><p>Builder on the left, generated expression pinned on the right with syntax colouring. Output is always visible while editing. Works well on wide monitors.</p>
+<div class="frame">
+  <div class="bar"><b>SC Builder</b><span class="pill">Subgroups</span><span class="pill">Session Filter</span><span class="pill">Reference</span><span class="grow"></span><span class="btn">Import</span><span class="btn p">Copy</span></div>
+  <div class="split">
+    <div class="col grow" style="width:55%">
+      <div class="card"><span class="num">1</span><b>!Demo Managed!</b> <span class="handle">⋮⋮</span><div class="row"><span class="pill">GuestMachineName</span><span class="pill">contains</span><span class="pill">LAB-PC01</span><span class="pill">OR</span><span class="pill">ADMIN-LAB-PC01</span></div></div>
+      <div class="card"><span class="num">2</span><b>Admin</b><div class="row"><span class="pill">GuestMachineName</span><span class="pill">contains</span><span class="pill">ADMIN</span></div></div>
+      <div class="card"><span class="num">3</span><b>Lab - Servers</b><div class="row"><span class="pill">GuestOperatingSystemName</span><span class="pill">contains</span><span class="pill">Server</span></div></div>
+      <div class="box">Otherwise: <b>Unassigned</b></div>
+      <div class="row"><span class="btn">+ Add rule</span></div>
+    </div>
+    <div class="col grow" style="border-left:1px solid #bbb;background:#fff"><div class="mono"><span class="kw">IIF</span>(GuestMachineName <span class="kw">LIKE</span> <span class="st">'*LAB-PC01*'</span>
+  <span class="kw">OR</span> GuestMachineName <span class="kw">LIKE</span> <span class="st">'*ADMIN-LAB-PC01*'</span>,
+  <span class="st">'!Demo Managed!'</span>,
+  <span class="kw">IIF</span>(GuestMachineName <span class="kw">LIKE</span> <span class="st">'*ADMIN*'</span>,
+    <span class="st">'Admin'</span>,
+    <span class="kw">IIF</span>(GuestOperatingSystemName <span class="kw">LIKE</span> <span class="st">'*Server*'</span>,
+      <span class="st">'Lab - Servers'</span>,
+      <span class="st">'Unassigned'</span>)))</div><div class="note">✓ Syntax OK · 3 rules · pretty / compact toggle</div></div>
+  </div>
+</div></div>
+
+<div class="wf"><h2>2. Dark IDE style, output drawer</h2><p>Dark theme, rules stacked full width, output in a collapsible bottom drawer like a terminal panel. Feels like VS Code; good for people who live in tools all day.</p>
+<div class="frame dark">
+  <div class="bar"><b>SC Builder</b><span class="pill">Subgroups</span><span class="pill">Filter</span><span class="grow"></span><span class="btn">Import…</span><span class="btn">Settings</span></div>
+  <div class="col grow">
+    <div class="box"><span class="num">1</span> <b>!Demo Managed!</b> &nbsp; when ANY of: <span class="pill">GuestMachineName contains LAB-PC01</span><span class="pill">GuestMachineName contains ADMIN-LAB-PC01</span> <span class="btn">+</span></div>
+    <div class="box"><span class="num">2</span> <b>Admin</b> &nbsp; when ANY of: <span class="pill">GuestMachineName contains ADMIN</span> <span class="btn">+</span></div>
+    <div class="box"><span class="num">3</span> <b>Lab - Servers</b> &nbsp; when ANY of: <span class="pill">GuestOperatingSystemName contains Server</span> <span class="btn">+</span></div>
+    <div class="box" style="border-style:solid">Otherwise → <b>Unassigned</b></div>
+    <div class="row"><span class="btn">+ Add rule</span></div>
+  </div>
+  <div class="drawer" style="background:#1a1c21;border-color:#444;color:#c8ccd4"><div class="row" style="font-size:10px"><b>OUTPUT</b><span class="grow"></span><span class="btn">Compact</span><span class="btn">Pretty</span><span class="btn p">Copy</span><span>▾</span></div><div class="mono"><span class="kw">IIF</span>(GuestMachineName <span class="kw">LIKE</span> <span class="st">'*LAB-PC01*'</span> <span class="kw">OR</span> … , <span class="st">'!Demo Managed!'</span>, <span class="kw">IIF</span>(…))</div></div>
+</div></div>
+
+<div class="wf"><h2>3. Rule cards with drag handles</h2><p>Each rule is a card with a drag handle, collapse arrow, and a match count placeholder. Emphasises ordering, which is the thing people get wrong with IIF chains.</p>
+<div class="frame">
+  <div class="bar"><b>Subgroup rules</b><span class="grow"></span><span class="btn">Import</span><span class="btn">Collapse all</span><span class="btn p">Copy expression</span></div>
+  <div class="col grow">
+    <div class="card"><span class="handle">⠿</span><span class="num">1</span><b>!Demo Managed!</b> <span style="float:right">▾</span><div class="row" style="margin-left:22px"><span class="pill">GuestMachineName</span><span class="pill">contains</span><span class="pill">LAB-PC01</span><span class="btn">✕</span></div><div class="row" style="margin-left:22px"><span class="pill">OR</span><span class="pill">GuestMachineName</span><span class="pill">contains</span><span class="pill">ADMIN-LAB-PC01</span><span class="btn">✕</span></div><div class="row" style="margin-left:22px"><span class="btn">+ condition</span></div></div>
+    <div class="card"><span class="handle">⠿</span><span class="num">2</span><b>Admin</b> <span style="float:right">▸</span> <span style="color:#888">GuestMachineName contains ADMIN</span></div>
+    <div class="card"><span class="handle">⠿</span><span class="num">3</span><b>Lab - Servers</b> <span style="float:right">▸</span> <span style="color:#888">GuestOperatingSystemName contains Server</span></div>
+    <div class="card" style="border-style:dashed;text-align:center;color:#888">drop here to reorder · + Add rule</div>
+    <div class="card" style="background:#f0f1f3">Otherwise: <b>Unassigned</b></div>
+  </div>
+  <div class="drawer mono">IIF(GuestMachineName LIKE '*LAB-PC01*' OR GuestMachineName LIKE '*ADMIN-LAB-PC01*', '!Demo Managed!', IIF(…</div>
+</div></div>
+
+<div class="wf"><h2>4. Spreadsheet / table view</h2><p>One row per rule, conditions as chips in a cell. Dense, scannable, and easy to compare 30 rules like a long expression. Sorting is by row order.</p>
+<div class="frame">
+  <div class="bar"><b>Subgroups</b><span class="pill">Filter</span><span class="grow"></span><span class="btn">Import</span><span class="btn">Export CSV</span><span class="btn p">Copy</span></div>
+  <div class="col grow"><table class="t">
+    <tr><th>#</th><th>Subgroup</th><th>Match</th><th>Conditions</th><th></th></tr>
+    <tr><td>1</td><td>!Demo Managed!</td><td>ANY</td><td><span class="pill">MachineName ∋ LAB-PC01</span><span class="pill">MachineName ∋ ADMIN-LAB-PC01</span><span class="pill">MachineName ∋ LAB-BACKUP</span></td><td>↑↓✕</td></tr>
+    <tr><td>2</td><td>Admin</td><td>ANY</td><td><span class="pill">MachineName ∋ ADMIN</span></td><td>↑↓✕</td></tr>
+    <tr><td>3</td><td>Site A - Servers</td><td>ANY</td><td><span class="pill">MachineName ∋ DEMO-HOST01</span><span class="pill">MachineName ∋ DEMO-VM03</span><span class="pill">CP2 (Site Name) LIKE *Site A*Server*</span></td><td>↑↓✕</td></tr>
+    <tr><td>4</td><td>Lab - Servers</td><td>ANY</td><td><span class="pill">OS Name ∋ Server</span></td><td>↑↓✕</td></tr>
+    <tr><td>5</td><td>Site B</td><td>ANY</td><td><span class="pill">CP2 (Site Name) ∋ Site B</span></td><td>↑↓✕</td></tr>
+    <tr><td>6</td><td>Site C</td><td>ANY</td><td><span class="pill">CP2 (Site Name) ∋ Site C</span></td><td>↑↓✕</td></tr>
+    <tr><td colspan="5" style="color:#888">+ Add rule &nbsp;·&nbsp; Otherwise: Unassigned</td></tr>
+  </table></div>
+  <div class="drawer mono">IIF(GuestMachineName LIKE '*LAB-PC01*' OR … , '!Demo Managed!', IIF(…)) &nbsp; <span class="note">✓ Syntax OK</span></div>
+</div></div>
+
+<div class="wf"><h2>5. Sidebar app shell</h2><p>Left nav for Subgroups, Session Filter, Reference, Settings (custom property names). Content in the middle, output card at the bottom. Room to grow if you add saved presets later.</p>
+<div class="frame">
+  <div class="split">
+    <div class="side"><b style="display:block;margin-bottom:8px">SC Builder</b><div class="on">Subgroups</div><div>Session Filter</div><div>Reference</div><div>Settings</div><div style="margin-top:40px;color:#999">Saved (local)</div><div>Example Company A</div><div>Example Company B</div></div>
+    <div class="col grow">
+      <div class="row"><b>Example Company A</b><span class="grow"></span><span class="btn">Import</span><span class="btn">Reset</span></div>
+      <div class="card"><span class="num">1</span><b>!Demo Managed!</b><div class="row"><span class="pill">GuestMachineName contains LAB-PC01</span><span class="pill">OR ADMIN-LAB-PC01</span><span class="pill">OR LAB-BACKUP</span></div></div>
+      <div class="card"><span class="num">2</span><b>Admin</b><div class="row"><span class="pill">GuestMachineName contains ADMIN</span></div></div>
+      <div class="card"><span class="num">3</span><b>Lab - Servers</b><div class="row"><span class="pill">GuestOperatingSystemName contains Server</span></div></div>
+      <div class="box">Otherwise: Unassigned &nbsp;·&nbsp; <span class="btn">+ Add rule</span></div>
+      <div class="card" style="margin-top:auto"><div class="row" style="font-size:10px"><b>Expression</b><span class="grow"></span><span class="note">✓ OK</span><span class="btn p">Copy</span></div><div class="mono">IIF(GuestMachineName LIKE '*LAB-PC01*' OR …, '!Demo Managed!', IIF(…))</div></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="wf"><h2>6. Code-first, two-way sync</h2><p>Syntax-highlighted code editor on top, visual rules underneath, both editable and kept in sync. Best for power users who want to type but still see the structure.</p>
+<div class="frame">
+  <div class="bar"><b>SC Builder</b><span class="pill">Subgroups</span><span class="pill">Filter</span><span class="grow"></span><span class="btn">Format</span><span class="btn p">Copy</span></div>
+  <div class="col" style="background:#fff;border-bottom:1px solid #bbb;height:130px"><div class="mono" style="color:#888">1  <span style="color:#333"><span class="kw">IIF</span>(GuestMachineName <span class="kw">LIKE</span> <span class="st">'*LAB-PC01*'</span> <span class="kw">OR</span> GuestMachineName <span class="kw">LIKE</span> <span class="st">'*ADMIN-LAB-PC01*'</span>, <span class="st">'!Demo Managed!'</span>,</span>
+2  <span style="color:#333">  <span class="kw">IIF</span>(GuestMachineName <span class="kw">LIKE</span> <span class="st">'*ADMIN*'</span>, <span class="st">'Admin'</span>,</span>
+3  <span style="color:#333">    <span class="kw">IIF</span>(GuestOperatingSystemName <span class="kw">LIKE</span> <span class="st">'*Server*'</span>, <span class="st">'Lab - Servers'</span>, <span class="st">'Unassigned'</span>)))</span>
+   <span style="color:#c00">▲ live parse: OK · cursor in rule 2</span></div></div>
+  <div class="col grow">
+    <div class="row" style="font-size:10px;color:#888">VISUAL (edits here rewrite the code above)</div>
+    <div class="card"><span class="num">1</span><b>!Demo Managed!</b> <span class="pill">MachineName ∋ LAB-PC01</span><span class="pill">OR ADMIN-LAB-PC01</span></div>
+    <div class="card" style="outline:2px solid #888"><span class="num">2</span><b>Admin</b> <span class="pill">MachineName ∋ ADMIN</span> <span style="color:#888">← highlighted from cursor</span></div>
+    <div class="card"><span class="num">3</span><b>Lab - Servers</b> <span class="pill">OS Name ∋ Server</span></div>
+  </div>
+</div></div>
+
+<div class="wf"><h2>7. Guided wizard</h2><p>Stepper: Import or start fresh → Rules → Default → Review and copy. Slower for experts, but hard to get wrong for the "people can go on there" audience.</p>
+<div class="frame">
+  <div class="steps"><div>1 Start</div><div class="on">2 Rules</div><div>3 Default</div><div>4 Review</div></div>
+  <div class="col grow" style="max-width:420px;margin:0 auto;width:100%">
+    <div style="font-size:12px"><b>Which subgroups do you want?</b> Rules are checked in order; the first match wins.</div>
+    <div class="card"><span class="num">1</span><b>!Demo Managed!</b><div class="row"><span class="pill">GuestMachineName</span><span class="pill">contains</span><span class="pill">LAB-PC01</span></div><div class="row" style="color:#888;font-size:10px">+ another value · + AND condition</div></div>
+    <div class="card"><span class="num">2</span><b>Admin</b><div class="row"><span class="pill">GuestMachineName</span><span class="pill">contains</span><span class="pill">ADMIN</span></div></div>
+    <div class="card" style="border-style:dashed;text-align:center;color:#888">+ Add another subgroup</div>
+    <div class="row" style="margin-top:auto"><span class="btn">← Back</span><span class="grow"></span><span class="btn p">Next: Default →</span></div>
+  </div>
+</div></div>
+
+<div class="wf"><h2>8. Inline filter pills (Linear / Jira style)</h2><p>Each rule is a single line of clickable pills. Click a pill to change property, operator, or value in a popover. Very compact, modern feel, and the filter tab looks identical.</p>
+<div class="frame">
+  <div class="bar"><b>SC Builder</b><span class="pill">Subgroups</span><span class="pill">Filter</span><span class="grow"></span><span class="btn">⌘K search property</span><span class="btn p">Copy</span></div>
+  <div class="col grow">
+    <div class="row"><span class="num">1</span><span class="pill" style="background:#e3e5e9">GuestMachineName</span><span class="pill" style="background:#e3e5e9">contains</span><span class="pill" style="background:#fff3cd">LAB-PC01</span><span class="pill">or</span><span class="pill" style="background:#fff3cd">ADMIN-LAB-PC01</span><span class="pill">or</span><span class="pill" style="background:#fff3cd">LAB-BACKUP</span><span>→</span><span class="pill" style="background:#d1e7dd"><b>!Demo Managed!</b></span><span class="handle">⋯</span></div>
+    <div class="row"><span class="num">2</span><span class="pill" style="background:#e3e5e9">GuestMachineName</span><span class="pill" style="background:#e3e5e9">contains</span><span class="pill" style="background:#fff3cd">ADMIN</span><span>→</span><span class="pill" style="background:#d1e7dd"><b>Admin</b></span><span class="handle">⋯</span></div>
+    <div class="row"><span class="num">3</span><span class="pill" style="background:#e3e5e9">GuestOperatingSystemName</span><span class="pill" style="background:#e3e5e9">contains</span><span class="pill" style="background:#fff3cd">Server</span><span>→</span><span class="pill" style="background:#d1e7dd"><b>Lab - Servers</b></span><span class="handle">⋯</span></div>
+    <div class="row"><span class="num">4</span><span class="pill" style="background:#e3e5e9">CustomProperty2 (Site Name)</span><span class="pill" style="background:#e3e5e9">contains</span><span class="pill" style="background:#fff3cd">Site B</span><span>→</span><span class="pill" style="background:#d1e7dd"><b>Site B</b></span><span class="handle">⋯</span></div>
+    <div class="row" style="color:#888"><span class="num" style="background:#bbb">+</span> Add rule</div>
+    <div class="row"><span style="color:#888">Otherwise →</span><span class="pill" style="background:#d1e7dd"><b>Unassigned</b></span></div>
+    <div class="card" style="margin-top:8px;position:relative"><div class="row" style="font-size:10px;color:#888">popover when clicking a value pill</div><div class="row"><span class="box">LAB-PC01</span><span class="btn">contains</span><span class="btn">starts with</span><span class="btn">ends with</span><span class="btn">exact</span></div></div>
+  </div>
+  <div class="drawer mono">IIF(GuestMachineName LIKE '*LAB-PC01*' OR …, '!Demo Managed!', IIF(…)) <span class="note">✓ OK</span></div>
+</div></div>
+
+</div></body></html>

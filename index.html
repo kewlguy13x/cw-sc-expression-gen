@@ -42,7 +42,8 @@
   .grow { flex:1; }
 
   /* layout */
-  main { display:none; max-width:1640px; margin:0 auto; padding:24px 28px 96px; }
+  main { display:none; max-width:1640px; margin:0 auto; padding:24px 28px 24px; }
+  main.active > .panel:last-child { margin-bottom:72px; }
   main.active { display:grid; grid-template-columns:minmax(380px,5fr) minmax(0,7fr); gap:20px; align-items:start; }
   main#ref.active { display:block; max-width:1040px; }
   main.active > .panel:first-child { position:sticky; top:72px; max-height:calc(100vh - 96px); display:flex; flex-direction:column; }
@@ -76,7 +77,8 @@
   label { color:var(--muted); font-size:12px; }
 
   /* code editor: textarea over a highlighted pre, identical metrics */
-  .editor { position:relative; background:var(--code-bg); border-radius:0 0 12px 12px; flex:1; min-height:0; overflow:auto; }
+  .editor { background:var(--code-bg); border-radius:0 0 12px 12px; flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; }
+  .editor .code { position:relative; }
   .editor pre, .editor textarea { margin:0; padding:16px 18px; font-size:13px; line-height:1.6; font-family:ui-monospace,"Cascadia Code",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace; white-space:pre-wrap; word-wrap:break-word; overflow-wrap:anywhere; tab-size:2; letter-spacing:0; }
   .editor pre { min-height:140px; color:var(--text); }
   .editor textarea { position:absolute; inset:0; width:100%; height:100%; background:transparent; color:transparent; caret-color:var(--text); border:none; resize:none; outline:none; }
@@ -188,7 +190,7 @@
     <div class="toolbar"><h2>Expression</h2><span class="status" id="subStatus"></span><span class="grow"></span>
       <div class="seg" role="group" aria-label="View"><button data-format="sub">Pretty</button><button data-format-compact="sub">Raw</button></div>
       <button class="primary" data-copy="subCode">Copy</button></div>
-    <div class="editor" id="subEditor"><div class="view" id="subView"></div><pre id="subHl" aria-hidden="true"></pre><textarea id="subCode" spellcheck="false" aria-label="Subgroup expression" placeholder="Type or paste a subgroup expression here. The rules on the right stay in sync."></textarea></div>
+    <div class="editor" id="subEditor"><div class="view" id="subView"></div><div class="code"><pre id="subHl" aria-hidden="true"></pre><textarea id="subCode" spellcheck="false" aria-label="Subgroup expression" placeholder="Type or paste a subgroup expression here. The rules on the right stay in sync."></textarea></div></div>
   </div>
   <div class="panel">
     <div class="toolbar"><h2>Rules</h2><span class="status">first match wins · drag to reorder</span><span class="grow"></span>
@@ -204,7 +206,7 @@
     <div class="toolbar"><h2>Session filter</h2><span class="status" id="filterStatus"></span><span class="grow"></span>
       <div class="seg" role="group" aria-label="View"><button data-format="filter">Pretty</button><button data-format-compact="filter">Raw</button></div>
       <button class="primary" data-copy="filterCode">Copy</button></div>
-    <div class="editor" id="filterEditor"><div class="view" id="filterView"></div><pre id="filterHl" aria-hidden="true"></pre><textarea id="filterCode" spellcheck="false" aria-label="Session filter" placeholder="Type or paste a session filter here, e.g. GuestConnectedCount = 0 AND LastConnectedEventTime < $7DAYSAGO"></textarea></div>
+    <div class="editor" id="filterEditor"><div class="view" id="filterView"></div><div class="code"><pre id="filterHl" aria-hidden="true"></pre><textarea id="filterCode" spellcheck="false" aria-label="Session filter" placeholder="Type or paste a session filter here, e.g. GuestConnectedCount = 0 AND LastConnectedEventTime < $7DAYSAGO"></textarea></div></div>
   </div>
   <div class="panel">
     <div class="toolbar"><h2>Conditions</h2><label for="fJoin">match</label>
@@ -280,7 +282,6 @@
       catch (e) { setStatus(e.message, 'err'); }
     }
     ta.addEventListener('input', () => { paint(); clearTimeout(timer); timer = setTimeout(parseIntoModel, 250); });
-    ta.addEventListener('scroll', () => { pre.scrollTop = ta.scrollTop; });
     const ed = {
       ta,
       pretty: true,

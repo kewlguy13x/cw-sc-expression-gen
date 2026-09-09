@@ -5,8 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ScreenConnect Expression Builder</title>
 <style>
-  :root { --bg:#f3f4f6; --card:#fff; --line:#e2e5ea; --line2:#c9ced6; --text:#171a20; --muted:#6b7280; --accent:#2563eb; --accent-bg:#eff4ff; --danger:#dc2626; --ok:#15803d;
-          --kw:#7c3aed; --str:#15803d; --num:#b45309; --fn:#0e7490; --var:#be185d; --code-bg:#fbfbfc; }
+  :root, [data-theme=light] { --bg:#f3f4f6; --card:#fff; --field:#fff; --line:#e2e5ea; --line2:#c9ced6; --text:#171a20; --muted:#6b7280; --accent:#2563eb; --accent-hover:#1d4ed8; --accent-bg:#eff4ff; --danger:#dc2626; --danger-bg:#fef2f2; --ok:#15803d;
+          --kw:#7c3aed; --str:#15803d; --num:#b45309; --fn:#0e7490; --var:#be185d; --code-bg:#fbfbfc; --hi:#fff3c4; --hi-line:#f2c94c; --chip:#e5e7eb; --chip-text:#374151; --soft:#f8f9fb; --code-inline:#eef0f3; --sel:rgba(37,99,235,.2); }
+  [data-theme=dark] { --bg:#0f1115; --card:#181b21; --field:#0f1115; --line:#262a33; --line2:#363b47; --text:#e6e8ec; --muted:#8b919c; --accent:#5b9dff; --accent-hover:#7cb1ff; --accent-bg:#1a2740; --danger:#f87171; --danger-bg:#3a1d1d; --ok:#4ade80;
+          --kw:#c084fc; --str:#86efac; --num:#fbbf24; --fn:#67e8f9; --var:#f9a8d4; --code-bg:#12151b; --hi:#3d3410; --hi-line:#b8962e; --chip:#2a2f3a; --chip-text:#c9cdd4; --soft:#1d2129; --code-inline:#262a33; --sel:rgba(91,157,255,.3); }
+  html { color-scheme:light; } html[data-theme=dark] { color-scheme:dark; }
   * { box-sizing:border-box; }
   body { margin:0; font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif; background:var(--bg); color:var(--text); }
   header { background:var(--card); border-bottom:1px solid var(--line); padding:0 24px; display:flex; align-items:center; gap:24px; position:sticky; top:0; z-index:5; }
@@ -20,15 +23,15 @@
   .toolbar { display:flex; align-items:center; gap:8px; padding:10px 14px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
   .toolbar h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:0; }
   .grow { flex:1; }
-  button { font:inherit; font-size:13px; padding:6px 10px; border:1px solid var(--line2); border-radius:6px; background:#fff; cursor:pointer; color:var(--text); }
+  button { font:inherit; font-size:13px; padding:6px 10px; border:1px solid var(--line2); border-radius:6px; background:var(--field); cursor:pointer; color:var(--text); }
   button:hover { border-color:var(--accent); color:var(--accent); }
   button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
-  button.primary:hover { background:#1d4ed8; color:#fff; }
+  button.primary:hover { background:var(--accent-hover); color:#fff; }
   button.ghost { border-color:transparent; color:var(--muted); padding:4px 6px; }
   button.ghost:hover { color:var(--accent); background:var(--accent-bg); }
-  button.ghost.danger:hover { color:var(--danger); background:#fef2f2; }
+  button.ghost.danger:hover { color:var(--danger); background:var(--danger-bg); }
   button:disabled { opacity:.4; cursor:default; }
-  input[type=text], select { font:inherit; font-size:13px; padding:6px 8px; border:1px solid var(--line2); border-radius:6px; background:#fff; }
+  input[type=text], select { font:inherit; font-size:13px; padding:6px 8px; border:1px solid var(--line2); border-radius:6px; background:var(--field); color:var(--text); }
   input[type=text]:focus, select:focus, textarea:focus { outline:2px solid var(--accent-bg); border-color:var(--accent); }
   .status { font-size:12px; color:var(--muted); }
   .status.ok { color:var(--ok); } .status.err { color:var(--danger); }
@@ -38,20 +41,20 @@
   .editor pre, .editor textarea { margin:0; padding:14px 16px; font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; white-space:pre-wrap; word-wrap:break-word; overflow-wrap:anywhere; tab-size:2; }
   .editor pre { min-height:110px; color:var(--text); }
   .editor textarea { position:absolute; inset:0; width:100%; height:100%; background:transparent; color:transparent; caret-color:var(--text); border:none; resize:none; outline:none; }
-  .editor textarea::selection { background:rgba(37,99,235,.2); }
+  .editor textarea::selection { background:var(--sel); }
   .editor .kw { color:var(--kw); font-weight:600; } .editor .str { color:var(--str); } .editor .num { color:var(--num); } .editor .fn { color:var(--fn); font-weight:600; } .editor .var { color:var(--var); }
-  .editor .hi { background:#fff3c4; border-radius:3px; }
+  .editor .hi { background:var(--hi); border-radius:3px; }
 
   /* rule cards */
   .rules { padding:12px 14px; }
-  .card { border:1px solid var(--line); border-radius:8px; background:#fff; margin-bottom:8px; transition:box-shadow .15s, border-color .15s; }
-  .card.active { border-color:#f2c94c; box-shadow:0 0 0 3px #fff3c4; }
+  .card { border:1px solid var(--line); border-radius:8px; background:var(--card); margin-bottom:8px; transition:box-shadow .15s, border-color .15s; }
+  .card.active { border-color:var(--hi-line); box-shadow:0 0 0 3px var(--hi); }
   .card.dragging { opacity:.4; }
   .card.over { border-top:3px solid var(--accent); }
   .card-head { display:flex; align-items:center; gap:8px; padding:8px 10px; }
-  .handle { cursor:grab; color:#b0b5bd; font-size:16px; user-select:none; padding:0 2px; }
+  .handle { cursor:grab; color:var(--muted); font-size:16px; user-select:none; padding:0 2px; }
   .handle:active { cursor:grabbing; }
-  .num { width:22px; height:22px; border-radius:50%; background:#e5e7eb; color:#374151; font-size:11px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; flex:none; }
+  .num { width:22px; height:22px; border-radius:50%; background:var(--chip); color:var(--chip-text); font-size:11px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; flex:none; }
   .card-head input.name { flex:1; font-weight:600; min-width:120px; }
   .summary { color:var(--muted); font-size:12px; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .card-body { padding:4px 10px 10px 44px; border-top:1px solid var(--line); }
@@ -59,8 +62,8 @@
   .cond .joiner { width:44px; text-align:right; font-size:11px; color:var(--muted); font-weight:600; }
   .cond input.val { flex:1; min-width:140px; }
   .cond input.raw { flex:1; font-family:ui-monospace,Menlo,Consolas,monospace; }
-  .cond.active { background:#fff8dc; border-radius:6px; }
-  .default { display:flex; align-items:center; gap:10px; padding:10px 12px; background:#f8f9fb; border:1px dashed var(--line2); border-radius:8px; margin-top:10px; }
+  .cond.active { background:var(--hi); border-radius:6px; }
+  .default { display:flex; align-items:center; gap:10px; padding:10px 12px; background:var(--soft); border:1px dashed var(--line2); border-radius:8px; margin-top:10px; }
   .default input { flex:1; max-width:320px; }
   .addrule { width:100%; border-style:dashed; color:var(--muted); padding:10px; margin-top:8px; }
   .addrule:hover { background:var(--accent-bg); }
@@ -74,7 +77,7 @@
   table { border-collapse:collapse; width:100%; font-size:13px; }
   th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
   td:first-child { font-family:ui-monospace,Menlo,Consolas,monospace; white-space:nowrap; }
-  code { font-family:ui-monospace,Menlo,Consolas,monospace; background:#eef0f3; padding:1px 4px; border-radius:4px; }
+  code { font-family:ui-monospace,Menlo,Consolas,monospace; background:var(--code-inline); padding:1px 4px; border-radius:4px; }
   h3 { font-size:14px; margin:0; }
   .ref { padding:14px; }
   .ref ul { margin:6px 0 0; padding-left:20px; }
@@ -88,6 +91,8 @@
     <button data-tab="filter">Session Filter</button>
     <button data-tab="ref">Reference</button>
   </nav>
+  <span class="grow"></span>
+  <button class="ghost" id="theme" title="Toggle light / dark"></button>
 </header>
 
 <main id="sub" class="active">
@@ -137,6 +142,7 @@
   <div class="panel ref"><h3>Functions</h3><table id="refFuncs"></table></div>
 </main>
 
+<script>document.documentElement.dataset.theme = localStorage.getItem('sc-theme') || 'dark';</script>
 <script src="sc-expr.js"></script>
 <script>
 (() => {
@@ -364,6 +370,11 @@
     drag = null;
   });
   document.body.addEventListener('dragend', () => { drag = null; document.querySelectorAll('.card.dragging, .card.over').forEach(x => x.classList.remove('dragging', 'over')); });
+
+  // ---------- theme ----------
+  const paintTheme = () => { $('#theme').textContent = document.documentElement.dataset.theme === 'dark' ? '☀ Light' : '☾ Dark'; };
+  $('#theme').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; localStorage.setItem('sc-theme', t); paintTheme(); };
+  paintTheme();
 
   // ---------- reference ----------
   const table = (id, rows) => $('#' + id).innerHTML = rows.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('');

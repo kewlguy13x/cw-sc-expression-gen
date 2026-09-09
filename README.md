@@ -1,6 +1,6 @@
 # ScreenConnect Expression Builder
 
-![HTML](https://img.shields.io/badge/HTML-vanilla%20JS-orange) ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+![HTML](https://img.shields.io/badge/HTML5-E34F26?style=flat&logo=html5&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black) ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
 A static, dependency-free web page for building and editing ConnectWise ScreenConnect (Control) **subgroup expressions** and **session filters** with a visual rule editor instead of hand-writing nested `IIF(...)` chains.
 
@@ -48,8 +48,16 @@ Round-trips the reference examples through import and emit.
 
 ## Contributing
 
-Pull requests welcome. Keep it dependency-free.
+Contributions are welcome! Please:
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/your-feature`)
+3. Commit your changes (`git commit -m 'Add your feature'`)
+4. Push to the branch (`git push origin feature/your-feature`)
+5. Open a Pull Request
+
+Keep it dependency-free: plain HTML, CSS, and JavaScript with no build step.
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+This project is licensed under the MIT License, see the [LICENSE](LICENSE) file for details.

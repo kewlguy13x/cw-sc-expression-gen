@@ -43,12 +43,10 @@
   .editor textarea { position:absolute; inset:0; width:100%; height:100%; background:transparent; color:transparent; caret-color:var(--text); border:none; resize:none; outline:none; }
   .editor textarea::selection { background:var(--sel); }
   .editor .kw { color:var(--kw); font-weight:600; } .editor .str { color:var(--str); } .editor .num { color:var(--num); } .editor .fn { color:var(--fn); font-weight:600; } .editor .var { color:var(--var); }
-  .editor .hi { background:var(--hi); border-radius:3px; }
 
   /* rule cards */
   .rules { padding:12px 14px; }
   .card { border:1px solid var(--line); border-radius:8px; background:var(--card); margin-bottom:8px; transition:box-shadow .15s, border-color .15s; }
-  .card.active { border-color:var(--hi-line); box-shadow:0 0 0 3px var(--hi); }
   .card.dragging { opacity:.4; }
   .card.over { border-top:3px solid var(--accent); }
   .card-head { display:flex; align-items:center; gap:8px; padding:8px 10px; }
@@ -62,7 +60,6 @@
   .cond .joiner { width:44px; text-align:right; font-size:11px; color:var(--muted); font-weight:600; }
   .cond input.val { flex:1; min-width:140px; }
   .cond input.raw { flex:1; font-family:ui-monospace,Menlo,Consolas,monospace; }
-  .cond.active { background:var(--hi); border-radius:6px; }
   .default { display:flex; align-items:center; gap:10px; padding:10px 12px; background:var(--soft); border:1px dashed var(--line2); border-radius:8px; margin-top:10px; }
   .default input { flex:1; max-width:320px; }
   .addrule { width:100%; border-style:dashed; color:var(--muted); padding:10px; margin-top:8px; }
@@ -162,17 +159,16 @@
   const save = () => localStorage.setItem('sc-expr', JSON.stringify(state));
 
   // ---------- code editor (shared by both tabs) ----------
-  function highlight(src, hi) {
+  function highlight(src) {
     let toks; try { toks = tokenize(src); } catch { return esc(src) + '\n'; }
     let out = '', pos = 0;
     const cls = (tk, i) => tk.t === 'kw' ? 'kw' : tk.t === 'str' ? 'str' : tk.t === 'num' ? 'num' : tk.t === 'var' ? 'var' : (tk.t === 'id' && FUNCS.has(tk.v.toUpperCase()) && toks[i+1].v === '(') ? 'fn' : '';
     toks.forEach((tk, i) => {
       if (tk.t === 'eof') return;
       out += esc(src.slice(pos, tk.s));
-      const c = cls(tk, i), inHi = hi && tk.s >= hi[0] && tk.e <= hi[1];
+      const c = cls(tk, i);
       let t = esc(src.slice(tk.s, tk.e));
       if (c) t = `<span class="${c}">${t}</span>`;
-      if (inHi) t = `<span class="hi">${t}</span>`;
       out += t; pos = tk.e;
     });
     return out + esc(src.slice(pos)) + '\n';
@@ -180,31 +176,22 @@
   // Each editor: {ta, pre, status, toModel(text) sets state, fromModel(pretty) returns text, spans() -> [[s,e,el-key]], onChange}
   function makeEditor(cfg) {
     const ta = $('#' + cfg.id + 'Code'), pre = $('#' + cfg.id + 'Hl'), status = $('#' + cfg.id + 'Status');
-    let timer = null, hiSpan = null, lastGood = '';
-    const paint = () => { pre.innerHTML = highlight(ta.value, hiSpan); };
+    let timer = null;
+    const paint = () => { pre.innerHTML = highlight(ta.value); };
     const setStatus = (msg, cls) => { status.textContent = msg; status.className = 'status ' + (cls || ''); };
     function parseIntoModel() {
       const text = ta.value;
       if (!text.trim()) { setStatus('', ''); return; }
-      try { cfg.toModel(text); lastGood = text; setStatus('Syntax OK', 'ok'); cfg.renderVisual(); save(); }
+      try { cfg.toModel(text); setStatus('Syntax OK', 'ok'); cfg.renderVisual(); save(); }
       catch (e) { setStatus(e.message, 'err'); }
     }
     ta.addEventListener('input', () => { paint(); clearTimeout(timer); timer = setTimeout(parseIntoModel, 250); });
     ta.addEventListener('scroll', () => { pre.scrollTop = ta.scrollTop; });
-    const cursor = () => {
-      if (ta.value !== lastGood) return;
-      const c = ta.selectionStart;
-      const hit = cfg.spans().filter(([s, e]) => c >= s && c <= e).pop();
-      cfg.highlightVisual(hit ? hit[2] : null);
-    };
-    ['keyup','click','select','focus'].forEach(ev => ta.addEventListener(ev, cursor));
-    ta.addEventListener('blur', () => cfg.highlightVisual(null));
     return {
       ta,
       // model -> text, keeping whatever formatting mode is current unless forced
-      fromModel(pretty) { const t = cfg.fromModel(pretty ?? this.pretty); this.pretty = pretty ?? this.pretty; ta.value = t; lastGood = t; hiSpan = null; paint(); setStatus(t.trim() ? 'Syntax OK' : '', 'ok'); },
+      fromModel(pretty) { const t = cfg.fromModel(pretty ?? this.pretty); this.pretty = pretty ?? this.pretty; ta.value = t; paint(); setStatus(t.trim() ? 'Syntax OK' : '', 'ok'); },
       pretty: true,
-      setHighlight(span) { hiSpan = span; paint(); },
     };
   }
 
@@ -262,13 +249,6 @@
     },
     fromModel: pretty => emitSub(state.levels, pretty),
     renderVisual: renderSub,
-    spans: () => state.levels.flatMap((L, li) => (L.rules || []).filter(r => r.span).map((r, ri) => [r.span[0], r.span[1], `levels.${li}.rules.${ri}`])),
-    highlightVisual(key) {
-      document.querySelectorAll('#subRules .card.active').forEach(el => el.classList.remove('active'));
-      if (!key) return;
-      const el = document.querySelector(`#subRules .card[data-key="${key}"]`);
-      if (el) { el.classList.add('active'); el.scrollIntoView({ block:'nearest', behavior:'smooth' }); }
-    },
   });
 
   // ---------- filter visual ----------
@@ -281,11 +261,6 @@
     toModel(text) { state.filter = importFilter(text); },
     fromModel: pretty => emitFilter(state.filter, pretty),
     renderVisual: renderFilter,
-    spans: () => state.filter.conds.filter(c => c.span).map((c, i) => [c.span[0], c.span[1], `filter.conds.${i}`]),
-    highlightVisual(key) {
-      document.querySelectorAll('#fConds .cond.active').forEach(el => el.classList.remove('active'));
-      if (key) document.querySelector(`#fConds .cond[data-key="${key}"]`)?.classList.add('active');
-    },
   });
 
   // ---------- model edits from the visual side ----------
@@ -300,34 +275,13 @@
     if (rerender) renderFor(path);
     save();
   }
-  // visual edit -> highlight the matching code span
-  function focusSpan(path) {
-    const key = path.replace(/\.(name|join|raw|prop|op|val|def|tail)$/, '');
-    const ed = editorFor(path), sp = ed === filterEd ? filterEd : subEd;
-    const spans = (ed === filterEd ? state.filter.conds.filter(c => c.span).map((c, i) => [c.span[0], c.span[1], `filter.conds.${i}`])
-                                   : state.levels.flatMap((L, li) => (L.rules || []).filter(r => r.span).map((r, ri) => [r.span[0], r.span[1], `levels.${li}.rules.${ri}`])));
-    const hit = spans.find(s => key.startsWith(s[2]));
-    sp.setHighlight(hit ? [hit[0], hit[1]] : null);
-  }
 
   document.body.addEventListener('input', e => {
     const p = e.target.dataset.path; if (!p) return;
     setAt(p, e.target.value);
     changed(p, e.target.tagName === 'SELECT' && !p.startsWith('cpNames'));
-    // spans are refreshed by re-import after fromModel; do that lazily here
-    refreshSpans(p);
-    focusSpan(p);
   });
   document.body.addEventListener('change', e => { if (e.target.dataset.path?.startsWith('cpNames.')) renderSub(); });
-  document.body.addEventListener('focusin', e => { const p = e.target.dataset.path; if (p && !p.startsWith('cpNames')) { refreshSpans(p); focusSpan(p); } });
-  document.body.addEventListener('focusout', e => { if (e.target.dataset.path) editorFor(e.target.dataset.path).setHighlight(null); });
-  function refreshSpans(path) {
-    // re-import the emitted text so span offsets match the editor contents; model values are unchanged
-    try {
-      if (path.startsWith('filter')) { const f = importFilter(filterEd.ta.value); state.filter.conds.forEach((c, i) => c.span = f.conds[i]?.span); }
-      else { const lv = importSub(subEd.ta.value); state.levels.forEach((L, li) => (L.rules || []).forEach((r, ri) => r.span = lv[li]?.rules?.[ri]?.span)); }
-    } catch { /* leave old spans */ }
-  }
   $('#fJoin').addEventListener('change', e => { state.filter.join = e.target.value; changed('filter', true); });
 
   document.body.addEventListener('click', e => {
@@ -380,7 +334,7 @@
   const table = (id, rows) => $('#' + id).innerHTML = rows.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('');
   table('refExamples', REF_EXAMPLES); table('refProps', PROPS); table('refOps', REF_OPS); table('refVars', REF_VARS); table('refFuncs', REF_FUNCS);
 
-  renderSub(); renderFilter(); subEd.fromModel(true); filterEd.fromModel(true); refreshSpans('levels'); refreshSpans('filter');
+  renderSub(); renderFilter(); subEd.fromModel(true); filterEd.fromModel(true);
 })();
 </script>
 </body>

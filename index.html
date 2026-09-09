@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ScreenConnect Expression Builder</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --line:#d9dde3; --text:#1c1f24; --muted:#5f6670; --accent:#0b6bcb; --danger:#b42318; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  header { background:var(--card); border-bottom:1px solid var(--line); padding:12px 20px; display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0; }
+  nav button { background:none; border:none; padding:8px 12px; font-size:14px; cursor:pointer; border-bottom:2px solid transparent; color:var(--muted); }
+  nav button.active { color:var(--accent); border-color:var(--accent); font-weight:600; }
+  main { display:none; max-width:1100px; margin:0 auto; padding:16px 20px 60px; }
+  main.active { display:block; }
+  section, .level, .rule { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px; margin-bottom:12px; }
+  .rule { background:#fafbfc; margin:8px 0; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:4px 0; }
+  .row > .grow { flex:1; min-width:160px; }
+  input[type=text], select, textarea { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  textarea { width:100%; min-height:90px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; resize:vertical; }
+  textarea[readonly] { background:#f3f4f6; }
+  button { font:inherit; padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button.icon { padding:4px 8px; }
+  button.danger { color:var(--danger); }
+  label { color:var(--muted); font-size:12px; }
+  .msg { font-size:13px; color:var(--muted); }
+  .msg.err { color:var(--danger); }
+  .hint { color:var(--muted); font-size:12px; margin:4px 0 0; }
+  .lvlhead { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
+  .lvlhead strong { font-size:15px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; margin-bottom:20px; }
+  th, td { text-align:left; padding:5px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  td:first-child { font-family:ui-monospace,Menlo,Consolas,monospace; white-space:nowrap; }
+  code { font-family:ui-monospace,Menlo,Consolas,monospace; background:#eef0f3; padding:1px 4px; border-radius:4px; }
+  .mono { font-family:ui-monospace,Menlo,Consolas,monospace; }
+  h2 { font-size:15px; margin:0 0 8px; }
+  h3 { font-size:14px; margin:20px 0 6px; }
+  .num { color:var(--muted); font-size:12px; min-width:36px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ScreenConnect Expression Builder</h1>
+  <nav>
+    <button data-tab="sub" class="active">Subgroup Expressions</button>
+    <button data-tab="filter">Session Filter</button>
+    <button data-tab="ref">Reference</button>
+  </nav>
+</header>
+
+<main id="sub" class="active">
+  <section>
+    <h2>Import an existing subgroup expression</h2>
+    <textarea id="subImport" placeholder="Paste an existing expression here, e.g. IIF(GuestMachineName LIKE '*MGMT*', 'Management', 'Other')"></textarea>
+    <div class="row"><button class="primary" id="subImportBtn">Load into builder</button><span class="msg" id="subImportMsg"></span></div>
+    <p class="hint">Rules are checked top to bottom. The first rule that matches names the subgroup. Anything the builder cannot represent is kept as raw text so nothing is lost.</p>
+  </section>
+  <div id="subLevels"></div>
+  <div class="row"><button id="addLevel">+ Add nesting level</button><button class="danger" id="subReset">Reset</button></div>
+  <section>
+    <h2>Generated subgroup expression</h2>
+    <textarea id="subOut" readonly></textarea>
+    <div class="row"><button class="primary" data-copy="subOut">Copy</button><span class="msg" id="subOutMsg"></span></div>
+  </section>
+</main>
+
+<main id="filter">
+  <section>
+    <h2>Import an existing session filter</h2>
+    <textarea id="fImport" placeholder="Paste an existing session filter here, e.g. GuestConnectedCount = 0 AND LastConnectedEventTime < $7DAYSAGO"></textarea>
+    <div class="row"><button class="primary" id="fImportBtn">Load into builder</button><span class="msg" id="fImportMsg"></span></div>
+  </section>
+  <section>
+    <div class="row">
+      <h2 style="margin:0">Conditions</h2>
+      <label>match</label>
+      <select id="fJoin"><option value="AND">ALL of these (AND)</option><option value="OR">ANY of these (OR)</option></select>
+    </div>
+    <div id="fConds"></div>
+    <div class="row"><button id="fAdd">+ Add condition</button><button id="fAddRaw">+ Add raw condition</button><button class="danger" id="fReset">Reset</button></div>
+    <p class="hint">Use a raw condition for things like <code>$OTHEROR</code>, <code>NOT $OTHEROR</code>, <code>LEN(Code) > 0</code>, or <code>HostConnectedCount > GuestConnectedCount</code>.</p>
+  </section>
+  <section>
+    <h2>Generated session filter</h2>
+    <textarea id="fOut" readonly></textarea>
+    <div class="row"><button class="primary" data-copy="fOut">Copy</button><span class="msg" id="fOutMsg"></span></div>
+  </section>
+</main>
+
+<main id="ref">
+  <section>
+    <h2>Usage notes</h2>
+    <p>The Session Filter syntax is similar to a SQL <code>WHERE</code> clause. The Subgroup Expression syntax is similar to a SQL <code>SELECT</code> list: separate multiple expressions with a comma to create multiple levels of nesting.</p>
+    <ul>
+      <li>Parentheses can be used for readability and to enforce operator precedence.</li>
+      <li>Wildcards (<code>*</code> and <code>%</code>) can only be used at the beginning or end of a LIKE expression, not in the middle. Use <code>SUBSTRING</code> as a work-around.</li>
+      <li>No properties will ever be NULL, but rather empty strings.</li>
+      <li>Strings are quoted with single quotes; escape a single quote inside a string as two single quotes.</li>
+    </ul>
+    <h3>Example session filters</h3>
+    <table id="refExamples"></table>
+    <h3>Properties</h3>
+    <table id="refProps"></table>
+    <h3>Operators</h3>
+    <table id="refOps"></table>
+    <h3>Variables</h3>
+    <table id="refVars"></table>
+    <h3>Functions</h3>
+    <table id="refFuncs"></table>
+  </section>
+</main>
+
+<script src="sc-expr.js"></script>
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const newCond = () => ({ prop:'GuestMachineName', op:'contains', val:'' });
+  const newRule = () => ({ name:'', join:'OR', conds:[newCond()] });
+  const newLevel = () => ({ def:'Unassigned', rules:[newRule()] });
+  let state;
+  try { state = JSON.parse(localStorage.getItem('sc-expr') || ''); } catch { state = null; }
+  if (!state || !state.levels || !state.filter) state = { levels:[newLevel()], filter:{ join:'AND', conds:[newCond()] } };
+
+  const propOpts = sel => PROPS.map(([p]) => `<option ${p === sel ? 'selected' : ''}>${p}</option>`).join('') + (PROPS.some(([p]) => p === sel) ? '' : `<option selected>${esc(sel)}</option>`);
+  const opOpts = sel => OPS.map(([v, l]) => `<option value="${v}" ${v === sel ? 'selected' : ''}>${l}</option>`).join('');
+  function condHtml(c, path) {
+    if (c.raw != null) return `<div class="row"><input type="text" class="grow mono" data-path="${path}.raw" value="${esc(c.raw)}" placeholder="raw condition"><button class="icon danger" data-act="delCond" data-path="${path}" title="Remove">✕</button></div>`;
+    return `<div class="row">
+      <select data-path="${path}.prop">${propOpts(c.prop)}</select>
+      <select data-path="${path}.op">${opOpts(c.op)}</select>
+      <input type="text" class="grow" data-path="${path}.val" value="${esc(c.val)}" placeholder="value">
+      <button class="icon danger" data-act="delCond" data-path="${path}" title="Remove">✕</button>
+    </div>`;
+  }
+  function ruleHtml(r, li, ri, count) {
+    const path = `levels.${li}.rules.${ri}`;
+    const body = r.raw != null
+      ? `<div class="row"><label>when</label><input type="text" class="grow mono" data-path="${path}.raw" value="${esc(r.raw)}"></div>`
+      : `<div class="row"><label>when</label><select data-path="${path}.join"><option value="OR" ${r.join === 'OR' ? 'selected' : ''}>ANY</option><option value="AND" ${r.join === 'AND' ? 'selected' : ''}>ALL</option></select><label>of these match:</label></div>
+         ${r.conds.map((c, ci) => condHtml(c, `${path}.conds.${ci}`)).join('')}
+         <div class="row"><button data-act="addCond" data-path="${path}">+ condition</button><button data-act="addRawCond" data-path="${path}">+ raw condition</button></div>`;
+    return `<div class="rule">
+      <div class="row"><span class="num">#${ri + 1}</span><label>Subgroup name</label><input type="text" class="grow" data-path="${path}.name" value="${esc(r.name)}" placeholder="e.g. Servers">
+        <button class="icon" data-act="up" data-path="${path}" ${ri === 0 ? 'disabled' : ''} title="Move up">↑</button>
+        <button class="icon" data-act="down" data-path="${path}" ${ri === count - 1 ? 'disabled' : ''} title="Move down">↓</button>
+        <button class="icon danger" data-act="delRule" data-path="${path}" title="Remove rule">✕</button></div>
+      ${body}</div>`;
+  }
+  function levelHtml(L, li) {
+    const path = `levels.${li}`;
+    const head = `<div class="lvlhead"><strong>Level ${li + 1}</strong><span class="msg">${state.levels.length > 1 ? 'comma-separated nesting level' : ''}</span><span class="grow"></span>
+      <button class="icon danger" data-act="delLevel" data-path="${path}" ${state.levels.length === 1 ? 'disabled' : ''}>Remove level</button></div>`;
+    if (L.raw != null) return `<div class="level">${head}<div class="row"><label>Raw expression</label><input type="text" class="grow mono" data-path="${path}.raw" value="${esc(L.raw)}"></div></div>`;
+    return `<div class="level">${head}
+      ${L.rules.map((r, ri) => ruleHtml(r, li, ri, L.rules.length)).join('')}
+      <div class="row"><button data-act="addRule" data-path="${path}">+ Add rule</button></div>
+      <div class="row"><label>Otherwise (default subgroup name)</label>
+        ${L.tail != null ? `<input type="text" class="grow mono" data-path="${path}.tail" value="${esc(L.tail)}" title="Raw fallback expression">` : `<input type="text" class="grow" data-path="${path}.def" value="${esc(L.def)}" placeholder="Unassigned">`}
+      </div></div>`;
+  }
+  function filterCondHtml(c, i) { return condHtml(c, `filter.conds.${i}`); }
+
+  function render() {
+    $('#subLevels').innerHTML = state.levels.map(levelHtml).join('');
+    $('#fJoin').value = state.filter.join;
+    $('#fConds').innerHTML = state.filter.conds.map(filterCondHtml).join('');
+    renderOut();
+  }
+  function renderOut() {
+    const sub = emitSub(state.levels);
+    $('#subOut').value = sub;
+    check('#subOutMsg', sub);
+    const f = emitFilter(state.filter);
+    $('#fOut').value = f;
+    check('#fOutMsg', f);
+    localStorage.setItem('sc-expr', JSON.stringify(state));
+  }
+  function check(sel, text) {
+    const el = $(sel);
+    if (!text.trim()) { el.textContent = ''; return; }
+    try { parse(text); el.textContent = 'Syntax OK'; el.className = 'msg'; }
+    catch (e) { el.textContent = 'Syntax problem: ' + e.message; el.className = 'msg err'; }
+  }
+  function getAt(path) { return path.split('.').reduce((o, k) => o[k], state); }
+  function setAt(path, v) { const ks = path.split('.'); const k = ks.pop(); getAt(ks.join('.'))[k] = v; }
+  function parentAndIndex(path) { const ks = path.split('.'); const i = +ks.pop(); return [getAt(ks.join('.')), i]; }
+
+  document.body.addEventListener('input', e => {
+    const p = e.target.dataset.path; if (!p) return;
+    setAt(p, e.target.value);
+    if (e.target.tagName === 'SELECT') render(); else renderOut();
+  });
+  $('#fJoin').addEventListener('change', e => { state.filter.join = e.target.value; renderOut(); });
+  document.body.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.tab) { document.querySelectorAll('nav button, main').forEach(x => x.classList.remove('active')); b.classList.add('active'); $('#' + b.dataset.tab).classList.add('active'); return; }
+    if (b.dataset.copy) { navigator.clipboard.writeText($('#' + b.dataset.copy).value).then(() => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1200); }); return; }
+    const act = b.dataset.act, path = b.dataset.path;
+    if (!act) return;
+    if (act === 'addCond') getAt(path).conds.push(newCond());
+    else if (act === 'addRawCond') getAt(path).conds.push({ raw: '' });
+    else if (act === 'delCond') { const [arr, i] = parentAndIndex(path); arr.splice(i, 1); }
+    else if (act === 'addRule') getAt(path).rules.push(newRule());
+    else if (act === 'delRule') { const [arr, i] = parentAndIndex(path); arr.splice(i, 1); }
+    else if (act === 'up' || act === 'down') { const [arr, i] = parentAndIndex(path); const j = act === 'up' ? i - 1 : i + 1; [arr[i], arr[j]] = [arr[j], arr[i]]; }
+    else if (act === 'delLevel') { const [arr, i] = parentAndIndex(path); arr.splice(i, 1); }
+    render();
+  });
+  $('#addLevel').onclick = () => { state.levels.push(newLevel()); render(); };
+  $('#subReset').onclick = () => { state.levels = [newLevel()]; render(); };
+  $('#fAdd').onclick = () => { state.filter.conds.push(newCond()); render(); };
+  $('#fAddRaw').onclick = () => { state.filter.conds.push({ raw: '' }); render(); };
+  $('#fReset').onclick = () => { state.filter = { join:'AND', conds:[newCond()] }; render(); };
+  $('#subImportBtn').onclick = () => {
+    const src = $('#subImport').value.trim(), msg = $('#subImportMsg');
+    if (!src) return;
+    try { state.levels = importSub(src); msg.textContent = 'Loaded ' + state.levels.length + ' level(s)'; msg.className = 'msg'; render(); }
+    catch (e) { msg.textContent = e.message; msg.className = 'msg err'; }
+  };
+  $('#fImportBtn').onclick = () => {
+    const src = $('#fImport').value.trim(), msg = $('#fImportMsg');
+    if (!src) return;
+    try { state.filter = importFilter(src); msg.textContent = 'Loaded ' + state.filter.conds.length + ' condition(s)'; msg.className = 'msg'; render(); }
+    catch (e) { msg.textContent = e.message; msg.className = 'msg err'; }
+  };
+
+  const table = (id, rows) => $('#' + id).innerHTML = rows.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('');
+  table('refExamples', REF_EXAMPLES); table('refProps', PROPS); table('refOps', REF_OPS); table('refVars', REF_VARS); table('refFuncs', REF_FUNCS);
+  render();
+})();
+</script>
+</body>
+</html>
